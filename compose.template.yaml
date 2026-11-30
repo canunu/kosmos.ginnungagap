@@ -54,7 +54,7 @@ services:
     # forge's, built on surtr, is pulled from the registry. Safe because tags are
     # immutable. See
     # "Bootstrapping" in
-    # kosmos.bootstrap/docs/bare_metal/06_GinnungagapSetup.md.
+    # kosmos.bootstrap/docs/bare_metal/07_GinnungagapSetup.md.
     pull_policy: missing
 
     # A decision about who may start this container rather than about how it
@@ -62,7 +62,7 @@ services:
     # `unless-stopped` would let the daemon start it at every login having
     # checked nothing. Unbounded rather than `on-failure:3`, because a bounded
     # count leaves the edge down until the next login. See "atlas is the only
-    # start authority" in kosmos.bootstrap/docs/bare_metal/08_KosmosStartup.md.
+    # start authority" in kosmos.bootstrap/docs/bare_metal/09_KosmosStartup.md.
     restart: on-failure
 
     # No container_name, so the `ginnungagap-` prefix stays visible in `docker ps`.
