@@ -325,6 +325,18 @@ describe("deployment discipline", () => {
     // SIGTERM is nginx's fast shutdown and drops connections mid-deploy.
     assert.equal(service.stop_signal, "SIGQUIT");
   });
+
+  it("checks health against the status listener, which is never published", () => {
+    // The deploy waits for healthy, and the image cannot define its own check.
+    assert.deepEqual(service.healthcheck.test, [
+      "CMD",
+      "wget",
+      "-q",
+      "-O",
+      "/dev/null",
+      "http://127.0.0.1:8081/health"
+    ]);
+  });
 });
 
 describe("the unset image guard", () => {

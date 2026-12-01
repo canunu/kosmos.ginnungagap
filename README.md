@@ -148,7 +148,7 @@ Expected result:
 - one container, `ginnungagap-yggdrasil-1`, `running` and shortly afterwards `healthy`
 - `docker network ls` lists `ginnungagap`
 
-The health status comes from the image's own check against its container-local status listener, so `healthy` proves nginx is answering rather than merely that the process started.
+The health status comes from the check `compose.template.yaml` defines against the container-local status listener, so `healthy` proves nginx is answering rather than merely that the process started.
 
 ## Deploying a new version
 

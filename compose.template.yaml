@@ -191,8 +191,16 @@ services:
     stop_signal: SIGQUIT
     stop_grace_period: 30s
 
-    # The image defines its own healthcheck against its status listener;
-    # restating it here would create a second definition to keep in step.
+    # Against the status listener on the container's own loopback, with busybox's
+    # wget, which the image carries for this alone. Here rather than in the
+    # image, which is built with Nix as an OCI image and so cannot carry one.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/health"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      start_interval: 1s
+      retries: 3
 
     logging:
       # nginx writes both streams to files on the log mount, so stdout carries
