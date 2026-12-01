@@ -5,3 +5,6 @@ node_modules/
 # config/deployment.json, both of which are tracked, so committing it would add
 # churn without adding information. `npm run build` regenerates it.
 dist/
+
+# direnv's cache of the development shell.
+.direnv/

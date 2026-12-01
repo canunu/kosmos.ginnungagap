@@ -1,4 +1,0 @@
-# Development tooling only. Nothing runs Node on Kosmos: the deployed artifact is
-# dist/compose.yaml, which Docker Compose reads directly.
-[tools]
-node = "26"

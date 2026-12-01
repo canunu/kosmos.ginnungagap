@@ -1,0 +1,68 @@
+{
+  "nodes": {
+    "akmon": {
+      "inputs": {
+        "nix2container": "nix2container",
+        "nixpkgs": "nixpkgs"
+      },
+      "locked": {
+        "lastModified": 1796135135,
+        "narHash": "sha256-qt8SAgVUwa7w4u/F2TB8AkRawv4Zu4vJ3biyoUTUVYE=",
+        "ref": "refs/heads/main",
+        "rev": "efb3cde6591f38e41ac5c26aff8511b3ebbbaa1f",
+        "revCount": 6,
+        "type": "git",
+        "url": "https://git.canunu.me/kosmos/kosmos.akmon"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://git.canunu.me/kosmos/kosmos.akmon"
+      }
+    },
+    "nix2container": {
+      "inputs": {
+        "nixpkgs": [
+          "akmon",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1790160110,
+        "narHash": "sha256-B/YSNS4NKubJ2oZZ395ZksuCGOun89reJtJMOCaM+WY=",
+        "ref": "refs/tags/v1.1.0",
+        "rev": "e503eb81630a0c5d7ec244e08e0733650235d8f1",
+        "revCount": 234,
+        "type": "git",
+        "url": "https://git.canunu.me/kosmos/nix2container"
+      },
+      "original": {
+        "ref": "refs/tags/v1.1.0",
+        "type": "git",
+        "url": "https://git.canunu.me/kosmos/nix2container"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1795963614,
+        "narHash": "sha256-n1a5xx+EsopmJXtW7iCKm/ZdWxndx4FJT8ZFpGbvkXo=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "9aa1957a97793db1ac0df0b9f6a9d1da286a24f9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "akmon": "akmon"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

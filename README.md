@@ -168,17 +168,17 @@ The public certificate rotates independently of all of this: `ouranos` renews it
 
 ### Tools
 
-| Tool                        | Role                                                                     |
-| --------------------------- | ------------------------------------------------------------------------ |
-| Node, pinned in `mise.toml` | tooling only. Nothing here runs Node at deploy time or on Kosmos         |
-| `node:test`                 | the test runner, built in, so the suites run with nothing installed      |
-| commitlint and husky        | conventional commits, enforced on `commit-msg`                           |
-| lint-staged and prettier    | formatting on `pre-commit`                                               |
-| shellcheck                  | the git hooks, which are shell and easy to break. Required, not optional |
+| Tool                                     | Role                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| Node, from the flake's development shell | tooling only. Nothing here runs Node at deploy time or on Kosmos         |
+| `node:test`                              | the test runner, built in, so the suites run with nothing installed      |
+| commitlint and husky                     | conventional commits, enforced on `commit-msg`                           |
+| lint-staged and prettier                 | formatting on `pre-commit`                                               |
+| shellcheck                               | the git hooks, which are shell and easy to break. Required, not optional |
 
 ### Setup
 
-1. `mise install`
+1. `direnv allow`, which enters the flake's development shell, `kosmos.akmon`'s node shell
 2. `npm install`
 
 `npm install` runs `prepare`, which installs the git hooks. There is no separate step.

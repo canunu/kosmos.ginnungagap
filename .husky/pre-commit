@@ -1,13 +1,17 @@
 # A git hook inherits whatever PATH git was invoked with, which is not
-# necessarily the Node this repository is pinned to. Without this check the
-# failure is a confusing module resolution error from inside lint-staged rather
-# than a statement of what is wrong.
-node_major="$(node -v 2>/dev/null | sed -n 's/^v\([0-9][0-9]*\).*/\1/p')"
-if [ -z "$node_major" ] || [ "$node_major" -lt 20 ]; then
-    echo "pre-commit: needs Node 20 or newer, found ${node_major:-none}" >&2
-    echo "pre-commit: the version is pinned in mise.toml; run 'mise use' in this" >&2
-    echo "pre-commit: repository, or commit from a shell where mise is activated" >&2
+# necessarily this repository's toolchain. Outside the flake's development shell,
+# which direnv enters, the hook runs itself again inside it, so its Node is
+# kosmos.akmon's whether it was started from a terminal or an editor.
+case "$(command -v node 2>/dev/null)" in
+/nix/store/*) ;;
+*)
+    nix="$(command -v nix 2>/dev/null || echo /nix/var/nix/profiles/default/bin/nix)"
+    if [ -x "$nix" ]; then
+        exec "$nix" develop "$(git rev-parse --show-toplevel)" -c sh -e "$0" "$@"
+    fi
+    echo "pre-commit: needs kosmos.akmon's Node, from 'nix develop' in this repository, and found no nix" >&2
     exit 1
-fi
+    ;;
+esac
 
 npx lint-staged
