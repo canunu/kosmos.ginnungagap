@@ -6,7 +6,7 @@ Today it holds one service, `yggdrasil`, the application edge. It exists as a na
 
 **The registry is deliberately not here**, though it briefly was. It sits below this project rather than beside the edge — the cluster pulls from it too — and it has to be running before anything here can start, which one project cannot express because Compose resolves every image before creating any container. It has a project of its own, in [kosmos.draupnir](../kosmos.draupnir).
 
-`ginnungagap` is a Norse name because it groups containers, and deliberately not a realm name, because those are reserved for Kubernetes namespaces. The reasoning is in [Conventions](../kosmos.bootstrap/docs/02_Conventions.md), and what every other name used here refers to is in [Component Inventory](../kosmos.bootstrap/docs/05_Inventory.md).
+`ginnungagap` is a Norse name because it groups containers, and deliberately not a realm name, because those are reserved for Kubernetes namespaces. The reasoning is in [Conventions](../kosmos.bootstrap/docs/02_Conventions.md), and what every other name used here refers to is in [Component Inventory](../kosmos.bootstrap/docs/06_Inventory.md).
 
 ## Where it sits
 

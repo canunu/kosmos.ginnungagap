@@ -1,7 +1,6 @@
 // Conventional commits, enforced by the commit-msg hook.
 //
-// The platform already standardises on this convention; see the Repo Tools list
-// in kosmos.bootstrap's README, which links the specification.
+// Every repository on the platform uses the Conventional Commits specification:
 //
 // https://www.conventionalcommits.org/en/v1.0.0/
 export default {

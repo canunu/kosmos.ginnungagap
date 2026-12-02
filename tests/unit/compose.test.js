@@ -257,7 +257,7 @@ describe("mounts", () => {
     // Every component keeps its files under one shared root, including the session
     // state atlas maintains, and the log root is this component's directory inside
     // it. Widening the mount to a parent would hand an Internet facing process write
-    // access to all of it. See Locations in kosmos.bootstrap/docs/03_Logging.md.
+    // access to all of it.
     //
     // Implied by the whitelist below, and kept because it names the hazard: a
     // failure here says the mount was widened rather than that a prefix did not
@@ -309,8 +309,7 @@ describe("deployment discipline", () => {
     // starts, which on this host is every login, so a container could reach the
     // network having been through neither check. Asserted across every service
     // rather than yggdrasil alone, so a service added later inherits the rule
-    // instead of escaping it. See "What atlas is responsible for starting" in
-    // kosmos.bootstrap/docs/bare_metal/09_KosmosStartup.md.
+    // instead of escaping it.
     for (const [name, declared] of Object.entries(project.services)) {
       const policy = declared.restart;
       assert.ok(policy, `${name} declares no restart policy`);
