@@ -4,9 +4,9 @@ The Compose project that holds what runs directly in Docker Desktop on Kosmos.
 
 Today it holds one service, `yggdrasil`, the application edge. It exists as a named grouping rather than a bare `docker run` so that whatever comes next joins something that already has a name, a network, a deploy path and a startup path, instead of acquiring its own.
 
-**The registry is deliberately not here**, though it briefly was. It sits below this project rather than beside the edge — the cluster pulls from it too — and it has to be running before anything here can start, which one project cannot express because Compose resolves every image before creating any container. It has a project of its own, in [kosmos.draupnir](../kosmos.draupnir).
+**The registry is deliberately not here**, though it briefly was. It sits below this project rather than beside the edge — the cluster pulls from it too — and it has to be running before anything here can start, which one project cannot express because Compose resolves every image before creating any container. It has a project of its own, in [kosmos.draupnir](https://github.com/canunu/kosmos.draupnir).
 
-`ginnungagap` is a Norse name because it groups containers, and deliberately not a realm name, because those are reserved for Kubernetes namespaces. The reasoning is in [Conventions](../kosmos.bootstrap/docs/02_Conventions.md), and what every other name used here refers to is in [Component Inventory](../kosmos.bootstrap/docs/06_Inventory.md).
+`ginnungagap` is a Norse name because it groups containers, and deliberately not a realm name, because those are reserved for Kubernetes namespaces. The reasoning is in [Conventions](https://github.com/canunu/kosmos.bootstrap/blob/main/docs/02_Conventions.md).
 
 ## Where it sits
 
@@ -34,13 +34,13 @@ The dotted edge is the only surprising one: the edge's own image comes from a re
 
 ## Responsibilities
 
-| Does                                                     | Does not                                                                                    |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| declare how `yggdrasil` is run: mounts, port, privileges | build the image or hold its configuration, which is [kosmos.yggdrasil](../kosmos.yggdrasil) |
-| pin the exact image versions deployed, with history      | decide what the images contain                                                              |
-| name the project and its network                         | appear in any DNS name, because it names a grouping                                         |
-| build a resolved compose file and copy it to Kosmos      | bring itself up at login, which `atlas` does                                                |
-| hold the only writable mount the edge has                | run the registry, which has a project of its own in [kosmos.draupnir](../kosmos.draupnir)   |
+| Does                                                     | Does not                                                                                                           |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| declare how `yggdrasil` is run: mounts, port, privileges | build the image or hold its configuration, which is [kosmos.yggdrasil](https://github.com/canunu/kosmos.yggdrasil) |
+| pin the exact image versions deployed, with history      | decide what the images contain                                                                                     |
+| name the project and its network                         | appear in any DNS name, because it names a grouping                                                                |
+| build a resolved compose file and copy it to Kosmos      | bring itself up at login, which `atlas` does                                                                       |
+| hold the only writable mount the edge has                | run the registry, which has a project of its own in [kosmos.draupnir](https://github.com/canunu/kosmos.draupnir)   |
 
 ## Layout
 
@@ -114,7 +114,7 @@ An index, not the arguments. Each line says what was chosen and enough to recogn
 
 ## Bootstrapping
 
-The edge's image comes from a registry on the same host, which looks circular and is not. The sequence that resolves it — build the first image on Kosmos, push it, let the local store carry the first run — is a host procedure and lives in [Bootstrapping](../kosmos.bootstrap/docs/bare_metal/07_GinnungagapSetup.md#bootstrapping-the-first-image).
+The edge's image comes from a registry on the same host, which looks circular and is not. The sequence that resolves it — build the first image on Kosmos, push it, let the local store carry the first run — is a host procedure and lives in [Bootstrapping](https://github.com/canunu/kosmos.bootstrap/blob/main/docs/bare_metal/07_GinnungagapSetup.md#bootstrapping-the-first-image).
 
 What this repository contributes is one setting: **`pull_policy: missing`**. The image is built on Kosmos's own daemon at bootstrap, so the first run finds it in the local store; afterwards the forge builds it in the cluster and pushes it to the registry, and the same setting pulls it from there. One file, both cases, no first-run branch.
 
@@ -124,16 +124,16 @@ What this repository contributes is one setting: **`pull_policy: missing`**. The
 
 The container fails clearly rather than mysteriously when one of these is missing, but it does fail.
 
-| Requirement                                                            | Why                                                                                                                |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Docker Desktop running                                                 | there is no daemon otherwise, and it is a GUI application that has to be set to start at login                     |
-| `/Users/typhon/certs/canunu.me/canunu.me.fullchain.pem` and its `.key` | mounted as files, each with `create_host_path: false`, so a missing source stops the container with the path named |
-| `/Users/typhon/certs/kosmos-local-ca/kosmos-local-ca.crt`              | the authority that internal upstreams are verified against                                                         |
-| `/Users/typhon/var/kosmos/yggdrasil` exists and is writable by uid 101 | the entrypoint checks both and exits with an explanation. The most likely first run failure                        |
-| `yggdrasil.image` set in `config/deployment.json`                      | the build refuses to produce an artifact, with an explanation, while it is empty                                   |
-| the images present locally or pullable                                 | see [Bootstrapping](#bootstrapping)                                                                                |
-| the registry running, if the edge's image is not already local         | it is a separate project; `atlas` starts it first. See [kosmos.draupnir](../kosmos.draupnir)                       |
-| `hermes` running                                                       | not needed to start, but nothing reaches the edge without it, since 8443 is loopback only                          |
+| Requirement                                                            | Why                                                                                                                 |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Docker Desktop running                                                 | there is no daemon otherwise, and it is a GUI application that has to be set to start at login                      |
+| `/Users/typhon/certs/canunu.me/canunu.me.fullchain.pem` and its `.key` | mounted as files, each with `create_host_path: false`, so a missing source stops the container with the path named  |
+| `/Users/typhon/certs/kosmos-local-ca/kosmos-local-ca.crt`              | the authority that internal upstreams are verified against                                                          |
+| `/Users/typhon/var/kosmos/yggdrasil` exists and is writable by uid 101 | the entrypoint checks both and exits with an explanation. The most likely first run failure                         |
+| `yggdrasil.image` set in `config/deployment.json`                      | the build refuses to produce an artifact, with an explanation, while it is empty                                    |
+| the images present locally or pullable                                 | see [Bootstrapping](#bootstrapping)                                                                                 |
+| the registry running, if the edge's image is not already local         | it is a separate project; `atlas` starts it first. See [kosmos.draupnir](https://github.com/canunu/kosmos.draupnir) |
+| `hermes` running                                                       | not needed to start, but nothing reaches the edge without it, since 8443 is loopback only                           |
 
 ## Bringing it up
 
@@ -162,7 +162,7 @@ When the forge cannot, the same is done by hand: `npm run push:kosmos` in `kosmo
 
 Compose recreates the container because the image reference changed, and does nothing if it did not. Rolling back is the same sequence with the previous value.
 
-The public certificate rotates independently of all of this: `ouranos` renews it and rewrites the two files in place, and the `atlas` heartbeat reloads nginx. Nothing is rebuilt, nothing restarts, and no image reference changes. See [Reloading the edge](../kosmos.bootstrap/docs/bare_metal/09_KosmosStartup.md#reloading-the-edge).
+The public certificate rotates independently of all of this: `ouranos` renews it and rewrites the two files in place, and the `atlas` heartbeat reloads nginx. Nothing is rebuilt, nothing restarts, and no image reference changes. See [Reloading the edge](https://github.com/canunu/kosmos.bootstrap/blob/main/docs/bare_metal/10_KosmosStartup.md#reloading-the-edge).
 
 ## Development
 
@@ -240,8 +240,8 @@ The PROXY protocol flag in step 2 is not optional. Once the listener requires th
 
 ## Not covered here
 
-- how the image is built, configured or tested: [kosmos.yggdrasil](../kosmos.yggdrasil)
-- what the names mean and why: [Conventions](../kosmos.bootstrap/docs/02_Conventions.md)
-- installing Docker Desktop and Compose, the `/etc/hosts` entry, and the first push: the Kosmos setup documents in [kosmos.bootstrap](../kosmos.bootstrap)
-- bringing this up at login: `atlas`, in [kosmos.atlas](../kosmos.atlas), described in [Kosmos Startup](../kosmos.bootstrap/docs/bare_metal/09_KosmosStartup.md)
-- the host side of first bootstrap, including the directories this expects: [Ginnungagap Setup](../kosmos.bootstrap/docs/bare_metal/07_GinnungagapSetup.md)
+- how the image is built, configured or tested: [kosmos.yggdrasil](https://github.com/canunu/kosmos.yggdrasil)
+- what the names mean and why: [Conventions](https://github.com/canunu/kosmos.bootstrap/blob/main/docs/02_Conventions.md)
+- installing Docker Desktop and Compose, the `/etc/hosts` entry, and the first push: the Kosmos setup documents in [kosmos.bootstrap](https://github.com/canunu/kosmos.bootstrap)
+- bringing this up at login: `atlas`, in [kosmos.atlas](https://github.com/canunu/kosmos.atlas), described in [Kosmos Startup](https://github.com/canunu/kosmos.bootstrap/blob/main/docs/bare_metal/10_KosmosStartup.md)
+- the host side of first bootstrap, including the directories this expects: [Ginnungagap Setup](https://github.com/canunu/kosmos.bootstrap/blob/main/docs/bare_metal/07_GinnungagapSetup.md)
