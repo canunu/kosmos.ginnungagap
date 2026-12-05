@@ -46,7 +46,9 @@ if (targets.length === 0) {
 }
 
 if (!have("shellcheck")) {
-  console.error("lint-shell: shellcheck not found. Install it with `brew install shellcheck`.");
+  console.error(
+    "lint-shell: shellcheck not found. The development shell provides it: run this through direnv or `nix develop`."
+  );
   console.error("lint-shell: it is a declared tool for this repository, so this is a failure");
   console.error("lint-shell: rather than a skip. Skipping would mean the hooks stop being checked");
   console.error("lint-shell: without anyone noticing.");
