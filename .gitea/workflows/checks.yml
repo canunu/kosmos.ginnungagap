@@ -1,5 +1,7 @@
 # Every check this repository has, on a pull request into main, which is how
-# anything reaches main. A pull request cannot be merged until these pass.
+# anything reaches main, and into dev, which is how the update account's branches
+# reach dev, their pushes running no hooks. A pull request cannot be merged until
+# these pass.
 #
 # The unit job is what npm run deploy and the deploy workflow run first: lint, the
 # unit suite and the build. The docker suite runs only here and by hand: it needs
@@ -10,7 +12,7 @@ name: checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, dev]
 
 jobs:
   unit:
