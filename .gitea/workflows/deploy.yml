@@ -6,7 +6,7 @@
 # on sindri, in a pod of their own in svartalfheim, and render dist/compose.yaml
 # there. The deploy needs the host, so it runs on talos as typhon, once the checks
 # pass: it takes the rendered file from the checks' outputs, confirms its sha256,
-# and copies it into ~/ginnungagap. It checks nothing out and installs and runs
+# and copies it into ~/kosmos/ginnungagap. It checks nothing out and installs and runs
 # nothing of the repository's.
 name: deploy
 
@@ -58,10 +58,10 @@ jobs:
         run: |
           printf '%s' "$COMPOSE" | base64 -d > compose.yaml
           echo "$SHA256  compose.yaml" | shasum -a 256 -c
-          cp compose.yaml /Users/typhon/ginnungagap/compose.yaml
+          cp compose.yaml /Users/typhon/kosmos/ginnungagap/compose.yaml
 
       - name: Bring up and wait for healthy
-        working-directory: /Users/typhon/ginnungagap
+        working-directory: /Users/typhon/kosmos/ginnungagap
         run: |
           docker compose up -d
           for i in $(seq 1 60); do

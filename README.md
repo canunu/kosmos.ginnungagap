@@ -139,7 +139,7 @@ The container fails clearly rather than mysteriously when one of these is missin
 
 On Kosmos, from the deployed directory, or with `npm run up` from a development machine, which runs the first two over ssh:
 
-1. `cd ~/ginnungagap`
+1. `cd ~/kosmos/ginnungagap`
 2. `docker compose up -d`
 3. `docker compose ps`
 
@@ -154,7 +154,7 @@ The health status comes from the check `compose.template.yaml` defines against t
 
 1. Push to `main` in `kosmos.yggdrasil`. The forge's `publish` workflow checks the repository on `sindri`, then builds the image on `surtr`, tagged with the commit, and pushes it to the registry
 2. Set the new reference in `config/deployment.json`
-3. Commit and push to `main`. The forge's `deploy` workflow, `.gitea/workflows/deploy.yml`, makes the checks `npm run deploy` makes and builds `compose.yaml` on `sindri`; then, on `talos`, it confirms the built file's sha256, copies it to `~/ginnungagap`, brings the project up and waits for it to be healthy
+3. Commit and push to `main`. The forge's `deploy` workflow, `.gitea/workflows/deploy.yml`, makes the checks `npm run deploy` makes and builds `compose.yaml` on `sindri`; then, on `talos`, it confirms the built file's sha256, copies it to `~/kosmos/ginnungagap`, brings the project up and waits for it to be healthy
 
 The commit in step 3 is the approval to deploy, and the deployment record moves with it. A compose file that fails its own tests cannot reach Kosmos either way.
 
