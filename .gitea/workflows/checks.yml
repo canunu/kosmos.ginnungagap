@@ -6,7 +6,7 @@
 # The unit job is what npm run deploy and the deploy workflow run first: lint, the
 # unit suite and the build. The docker suite runs only here and by hand: it needs
 # a Docker daemon, which fenrir gives each job inside its own pod on
-# kubedocker01, and it creates the project against a real daemon. Deploying is
+# kubehazard01, and it creates the project against a real daemon. Deploying is
 # deploy.yml's, on the merge, when the deployment record or template changes.
 name: checks
 
