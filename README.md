@@ -162,7 +162,7 @@ When the forge cannot, the same is done by hand: `npm run push:kosmos` in `kosmo
 
 Compose recreates the container because the image reference changed, and does nothing if it did not. Rolling back is the same sequence with the previous value.
 
-The public certificate rotates independently of all of this: `ouranos` renews it and rewrites the two files in place, and the `atlas` heartbeat reloads nginx. Nothing is rebuilt, nothing restarts, and no image reference changes. See [Reloading the edge](https://github.com/canunu/kosmos.bootstrap/blob/main/docs/bare_metal/10_KosmosStartup.md#reloading-the-edge).
+The public certificate rotates independently of all of this: `ouranos` renews it and rewrites the two files in place, and the `atlas` heartbeat reloads nginx. Nothing is rebuilt, nothing restarts, and no image reference changes. See [Reloading the edge](https://github.com/canunu/kosmos.bootstrap/blob/main/docs/bare_metal/11_KosmosStartup.md#reloading-the-edge).
 
 ## Development
 
@@ -243,5 +243,5 @@ The PROXY protocol flag in step 2 is not optional. Once the listener requires th
 - how the image is built, configured or tested: [kosmos.yggdrasil](https://github.com/canunu/kosmos.yggdrasil)
 - what the names mean and why: [Conventions](https://github.com/canunu/kosmos.bootstrap/blob/main/docs/02_Conventions.md)
 - installing Docker Desktop and Compose, the `/etc/hosts` entry, and the first push: the Kosmos setup documents in [kosmos.bootstrap](https://github.com/canunu/kosmos.bootstrap)
-- bringing this up at login: `atlas`, in [kosmos.atlas](https://github.com/canunu/kosmos.atlas), described in [Kosmos Startup](https://github.com/canunu/kosmos.bootstrap/blob/main/docs/bare_metal/10_KosmosStartup.md)
+- bringing this up at login: `atlas`, in [kosmos.atlas](https://github.com/canunu/kosmos.atlas), described in [Kosmos Startup](https://github.com/canunu/kosmos.bootstrap/blob/main/docs/bare_metal/11_KosmosStartup.md)
 - the host side of first bootstrap, including the directories this expects: [Ginnungagap Setup](https://github.com/canunu/kosmos.bootstrap/blob/main/docs/bare_metal/07_GinnungagapSetup.md)
