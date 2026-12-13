@@ -34,7 +34,7 @@
     "lint:shell": "node scripts/lint-shell.mjs",
     "lint:format": "prettier --check .",
     "lint:types": "tsc --noEmit",
-    "lint:eslint": "eslint .",
+    "lint:eslint": "eslint --max-warnings 0 .",
     "format": "prettier --write .",
     "test": "vitest run --project unit",
     "test:docker": "vitest run --project docker",
@@ -48,7 +48,7 @@
       "prettier --write"
     ],
     "*.ts": [
-      "eslint --fix",
+      "eslint --fix --max-warnings 0",
       "prettier --write"
     ],
     ".husky/*": [
