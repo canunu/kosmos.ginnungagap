@@ -126,8 +126,14 @@ describe("project identity", () => {
   });
 
   it("names its network ginnungagap rather than leaving it as _default", () => {
-    assert.deepEqual(Object.keys(project.networks), ["ginnungagap"]);
+    assert.deepEqual(Object.keys(project.networks).sort(), ["bifrost", "ginnungagap"]);
     assert.equal(project.networks.ginnungagap.name, "ginnungagap");
+  });
+
+  it("joins bifrost, which atlas makes, at the address heimdall trusts", () => {
+    assert.equal(project.networks.bifrost.name, "bifrost");
+    assert.equal(project.networks.bifrost.external, true);
+    assert.equal(project.services.yggdrasil.networks.bifrost.ipv4_address, "10.88.0.2");
   });
 });
 

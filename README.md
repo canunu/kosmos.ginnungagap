@@ -45,7 +45,7 @@ The dotted edge is the only surprising one: the edge's own image comes from a re
 ## Layout
 
 ```
-compose.template.yaml     the template: one service, one network
+compose.template.yaml     the template: one service, its network, and bifrost
 config/deployment.json    what varies, and the deployment record
 tests/fixtures/           the deployment the suites resolve against
 dist/compose.yaml         the built artifact, untracked, what Kosmos runs
@@ -98,19 +98,20 @@ It is tracked, and that is the point. `git log -p -- config/deployment.json` is 
 
 An index, not the arguments. Each line says what was chosen and enough to recognise why; the reasoning lives once, either in the comment beside the setting in `compose.template.yaml` or in the platform documentation those comments point at. If you find the same argument in two of those places, one of them is wrong and it is probably this one.
 
-| Choice                                            | Reason                                                                                                                |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `pull_policy: missing` on the edge                | makes first bootstrap and steady state the same file, with no first-run branch                                        |
-| immutable git SHA tags, never `latest`            | rollback is one line, and it is what makes `pull_policy: missing` safe                                                |
-| configuration tracked, artifact not               | the pinned tag is the deployment record and wants history; the built file is derivable and would only add churn       |
-| published to `127.0.0.1` only                     | the listener trusts a PROXY header from any source, which is only safe if nothing off-host can open the connection    |
-| `read_only`, `cap_drop: ALL`, `no-new-privileges` | nothing writes outside the log mount and `/tmp`, so the container has no route to more than it started with           |
-| `tmpfs` on `/tmp`, in long form                   | the image relocates the pid file and all five temp paths there so the root can be read only, and the size matters     |
-| `stop_signal: SIGQUIT`                            | nginx's graceful shutdown. The default `SIGTERM` is its fast one and drops connections mid-deploy, which clients see  |
-| network named `ginnungagap`                       | with one network, the project and the network are the same boundary                                                   |
-| `restart: on-failure`                             | `atlas` is the sole start authority; a daemon-initiated start would bypass its resource and readiness checks          |
-| certificates mounted, never copied in             | a private key in an image is a private key in the registry and in every layer cache that pulled it                    |
-| runtime limits in Compose, not the Dockerfile     | a Dockerfile builds an image; cgroup limits belong to whoever runs it, so this is the only place they can be asserted |
+| Choice                                            | Reason                                                                                                                                                                                |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pull_policy: missing` on the edge                | makes first bootstrap and steady state the same file, with no first-run branch                                                                                                        |
+| immutable git SHA tags, never `latest`            | rollback is one line, and it is what makes `pull_policy: missing` safe                                                                                                                |
+| configuration tracked, artifact not               | the pinned tag is the deployment record and wants history; the built file is derivable and would only add churn                                                                       |
+| published to `127.0.0.1` only                     | the listener trusts a PROXY header from any source, which is only safe if nothing off-host can open the connection                                                                    |
+| `read_only`, `cap_drop: ALL`, `no-new-privileges` | nothing writes outside the log mount and `/tmp`, so the container has no route to more than it started with                                                                           |
+| `tmpfs` on `/tmp`, in long form                   | the image relocates the pid file and all five temp paths there so the root can be read only, and the size matters                                                                     |
+| `stop_signal: SIGQUIT`                            | nginx's graceful shutdown. The default `SIGTERM` is its fast one and drops connections mid-deploy, which clients see                                                                  |
+| network named `ginnungagap`                       | the project's own network, named for it                                                                                                                                               |
+| `bifrost`, external, at `10.88.0.2`               | the edge's one way to `heimdall`'s Kanidm and `gjallarhorn`, which believe a forwarded client address from this address alone; shared, so `atlas` makes it rather than either project |
+| `restart: on-failure`                             | `atlas` is the sole start authority; a daemon-initiated start would bypass its resource and readiness checks                                                                          |
+| certificates mounted, never copied in             | a private key in an image is a private key in the registry and in every layer cache that pulled it                                                                                    |
+| runtime limits in Compose, not the Dockerfile     | a Dockerfile builds an image; cgroup limits belong to whoever runs it, so this is the only place they can be asserted                                                                 |
 
 ## Bootstrapping
 
@@ -146,7 +147,7 @@ On Kosmos, from the deployed directory, or with `npm run up` from a development 
 Expected result:
 
 - one container, `ginnungagap-yggdrasil-1`, `running` and shortly afterwards `healthy`
-- `docker network ls` lists `ginnungagap`
+- `docker network ls` lists `ginnungagap` and `bifrost`, and `docker network inspect bifrost` shows the container at `10.88.0.2`
 
 The health status comes from the check `compose.template.yaml` defines against the container-local status listener, so `healthy` proves nginx is answering rather than merely that the process started.
 

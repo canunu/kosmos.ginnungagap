@@ -216,11 +216,19 @@ services:
       YGGDRASIL_LOG_RETENTION_DAYS: ${YGGDRASIL_LOG_RETENTION_DAYS:?set yggdrasil.logRetentionDays in config/deployment.json}
 
     networks:
-      - ginnungagap
+      ginnungagap: {}
+      # The edge's one way to the identity provider and its sign-in, which reach it
+      # nowhere else: Kanidm at 10.88.0.3 and gjallarhorn at 10.88.0.4 believe a
+      # forwarded client address from this address alone.
+      bifrost:
+        ipv4_address: 10.88.0.2
 
 networks:
-  # With one network the project and the network are the same boundary, and a
-  # second name would imply they can diverge. A project that later needs more
-  # names the additional ones descriptively, `ginnungagap-internal` and so on.
+  # The project's own boundary, named for it.
   ginnungagap:
     name: ginnungagap
+  # Shared with kosmos.heimdall, so owned by neither: atlas makes it, with its
+  # subnet, 10.88.0.0/28, before any project starts.
+  bifrost:
+    name: bifrost
+    external: true

@@ -195,12 +195,39 @@ const skip = status.reachable ? false : `cannot reach the Docker daemon: ${statu
 let inspected;
 let hostConfig;
 let mounts;
+let madeBifrost = false;
+
+// bifrost is external, as atlas makes it on Kosmos, so the suite makes it here, with
+// the subnet the edge's fixed address needs. Two jobs may share a daemon on a runner,
+// so one that finds it already made, or loses the race to make it, uses it as it is;
+// and it is removed afterwards only by the run that made it, and only if nothing else
+// is on it.
+const BIFROST_SUBNET = "10.88.0.0/28";
+
+function ensureBifrost() {
+  if (spawnSync("docker", ["network", "inspect", "bifrost"]).status === 0) return;
+  const made = spawnSync(
+    "docker",
+    ["network", "create", "--driver", "bridge", "--subnet", BIFROST_SUBNET, "bifrost"],
+    { encoding: "utf8" }
+  );
+  if (made.status === 0) {
+    madeBifrost = true;
+    return;
+  }
+  assert.equal(
+    spawnSync("docker", ["network", "inspect", "bifrost"]).status,
+    0,
+    `could not make the network bifrost:\n${made.stderr}`
+  );
+}
 
 before(() => {
   if (!status.reachable) return;
 
   hostRoot = mkdtempSync(join(tmpdir(), "ginnungagap-runtime-"));
   seedMountSources(hostRoot);
+  ensureBifrost();
 
   const created = compose(["create", "--quiet-pull"]);
   assert.equal(created.status, 0, `docker compose create failed:\n${created.stderr}`);
@@ -216,10 +243,18 @@ before(() => {
 after(() => {
   if (!status.reachable) return;
   compose(["down", "--remove-orphans"]);
+  // Refused while anything is on it, which leaves it to whoever is.
+  if (madeBifrost) spawnSync("docker", ["network", "rm", "bifrost"]);
   if (hostRoot) rmSync(hostRoot, { recursive: true, force: true });
 });
 
 describe("what the daemon applied", { skip }, () => {
+  it("put the edge on bifrost at the address heimdall trusts", () => {
+    const bifrost = inspected.NetworkSettings.Networks.bifrost;
+    assert.ok(bifrost, "the container is not on bifrost");
+    assert.equal(bifrost.IPAMConfig?.IPv4Address, "10.88.0.2");
+  });
+
   it("made the root filesystem read only", () => {
     assert.equal(hostConfig.ReadonlyRootfs, true);
   });
