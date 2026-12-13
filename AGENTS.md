@@ -46,5 +46,5 @@ Publishing on `0.0.0.0` would turn that trust into client address spoofing, from
 change made here. The unit suite asserting `127.0.0.1` is the only place the two
 repositories are held together; do not relax it to make something pass.
 
-Setting `container_name` would break `tests/docker/runtime.test.js`, which
+Setting `container_name` would break `tests/docker/runtime.test.ts`, which
 hard-codes the generated `ginnungagap-yggdrasil-1`.

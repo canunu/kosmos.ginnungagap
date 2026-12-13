@@ -15,15 +15,45 @@
  * disturb a real ginnungagap on the same machine.
  */
 
-import { describe, it, before, after } from "node:test";
-import assert from "node:assert/strict";
+import { describe, it, beforeAll, afterAll, beforeEach, expect } from "vitest";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import type { SpawnSyncReturns } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { toComposeEnv } from "../../scripts/lib/deployment.mjs";
+import { readFixture, toComposeEnv } from "../types/deployment.ts";
+import { required } from "../types/compose.ts";
+
+/** The parts of `docker inspect` the suite reads. */
+interface HostConfig {
+  Binds?: string[] | null;
+  Mounts?: { Type: string; Source?: string; Target: string; ReadOnly?: boolean }[] | null;
+  Tmpfs?: Record<string, string> | null;
+  ReadonlyRootfs: boolean;
+  CapDrop: string[] | null;
+  CapAdd: string[] | null;
+  SecurityOpt: string[] | null;
+  PortBindings: Record<string, { HostIp: string; HostPort: string }[] | null>;
+  Privileged: boolean;
+  Memory: number;
+  NanoCpus: number;
+}
+
+interface Inspected {
+  HostConfig: HostConfig;
+  Mounts?: { Type: string; Source?: string; Destination: string; RW?: boolean }[] | null;
+  NetworkSettings: { Networks: Record<string, { IPAMConfig?: { IPv4Address?: string } | null }> };
+}
+
+/** A mount, wherever Docker recorded it. */
+interface Mount {
+  type: string;
+  source: string;
+  destination: string;
+  readOnly: boolean;
+}
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const composePath = join(repoRoot, "compose.template.yaml");
@@ -45,9 +75,7 @@ const CONTAINER = `${PROJECT}-yggdrasil-1`;
  * A mount added to the template and not to `seed` fails `create` naming the path,
  * which is a louder guard than an assertion would be.
  */
-const { seed: SEED, ...FIXTURE } = JSON.parse(
-  readFileSync(join(repoRoot, "tests", "fixtures", "deployment.json"), "utf8")
-);
+const { seed: SEED, deployment: FIXTURE } = readFixture(repoRoot);
 
 // The stand-in image, from draupnir's mirror. On a machine on the LAN,
 // KOSMOS_REGISTRY names the registry as that machine reaches it,
@@ -78,10 +106,10 @@ const EXPECTED_MEMORY_BYTES = 1_073_741_824;
  * removed after it. `mkdtemp` rather than a fixed path so two runs cannot collide and
  * so nothing outside it is ever written to.
  */
-let hostRoot;
+let hostRoot: string | undefined;
 
 /** Create every source the template mounts, as the kind of thing it mounts. */
-function seedMountSources(root) {
+function seedMountSources(root: string): void {
   for (const relative of SEED.directories) {
     mkdirSync(join(root, relative), { recursive: true });
   }
@@ -92,8 +120,9 @@ function seedMountSources(root) {
   }
 }
 
-function compose(args, extraEnv = {}) {
+function compose(args: string[]): SpawnSyncReturns<string> {
   const configured = toComposeEnv(FIXTURE);
+  const root = required(hostRoot, "the suite's host root");
 
   return spawnSync(
     "docker",
@@ -107,10 +136,9 @@ function compose(args, extraEnv = {}) {
         // The fixture holds the roots as names. Absolute here, joined onto the
         // directory this suite owns, because Compose resolves a relative host path
         // against the project directory.
-        YGGDRASIL_HOST_CERT_ROOT: join(hostRoot, FIXTURE.yggdrasil.hostCertRoot),
-        YGGDRASIL_HOST_LOG_ROOT: join(hostRoot, FIXTURE.yggdrasil.hostLogRoot),
-        YGGDRASIL_HOST_STATUS_ROOT: join(hostRoot, FIXTURE.yggdrasil.hostStatusRoot),
-        ...extraEnv
+        YGGDRASIL_HOST_CERT_ROOT: join(root, FIXTURE.yggdrasil.hostCertRoot),
+        YGGDRASIL_HOST_LOG_ROOT: join(root, FIXTURE.yggdrasil.hostLogRoot),
+        YGGDRASIL_HOST_STATUS_ROOT: join(root, FIXTURE.yggdrasil.hostStatusRoot)
       }
     }
   );
@@ -124,14 +152,14 @@ function compose(args, extraEnv = {}) {
  * denied, not a stopped daemon. Reporting the daemon as down in that case sends
  * you to look at Docker Desktop instead of at the socket.
  */
-function daemonStatus() {
+function daemonStatus(): { reachable: true } | { reachable: false; reason: string } {
   const result = spawnSync("docker", ["info"], { encoding: "utf8" });
 
   if (result.error)
     return { reachable: false, reason: `could not run docker: ${result.error.message}` };
   if (result.status === 0) return { reachable: true };
 
-  const stderr = (result.stderr ?? "").trim().split("\n").pop() ?? "";
+  const stderr = result.stderr.trim().split("\n").pop() ?? "";
   return { reachable: false, reason: stderr || "docker info failed" };
 }
 
@@ -149,12 +177,12 @@ function daemonStatus() {
  * one placement passes or fails according to the Docker version rather than
  * according to the project, which is the opposite of what it is for.
  */
-function mountsOf(inspected) {
-  const hostConfig = inspected.HostConfig ?? {};
-  const mounts = [];
+function mountsOf(inspected: Inspected): Mount[] {
+  const hostConfig = inspected.HostConfig;
+  const mounts: Mount[] = [];
 
   for (const bind of hostConfig.Binds ?? []) {
-    const [source, destination, mode = ""] = bind.split(":");
+    const [source = "", destination = "", mode = ""] = bind.split(":");
     mounts.push({
       type: "bind",
       source,
@@ -190,11 +218,9 @@ function mountsOf(inspected) {
 }
 
 const status = daemonStatus();
-const skip = status.reachable ? false : `cannot reach the Docker daemon: ${status.reason}`;
-
-let inspected;
-let hostConfig;
-let mounts;
+let inspected: Inspected;
+let hostConfig: HostConfig;
+let mounts: Mount[];
 let madeBifrost = false;
 
 // bifrost is external, as atlas makes it on Kosmos, so the suite makes it here, with
@@ -204,7 +230,7 @@ let madeBifrost = false;
 // is on it.
 const BIFROST_SUBNET = "10.88.0.0/28";
 
-function ensureBifrost() {
+function ensureBifrost(): void {
   if (spawnSync("docker", ["network", "inspect", "bifrost"]).status === 0) return;
   const made = spawnSync(
     "docker",
@@ -215,14 +241,13 @@ function ensureBifrost() {
     madeBifrost = true;
     return;
   }
-  assert.equal(
+  expect(
     spawnSync("docker", ["network", "inspect", "bifrost"]).status,
-    0,
     `could not make the network bifrost:\n${made.stderr}`
-  );
+  ).toBe(0);
 }
 
-before(() => {
+beforeAll(() => {
   if (!status.reachable) return;
 
   hostRoot = mkdtempSync(join(tmpdir(), "ginnungagap-runtime-"));
@@ -230,17 +255,17 @@ before(() => {
   ensureBifrost();
 
   const created = compose(["create", "--quiet-pull"]);
-  assert.equal(created.status, 0, `docker compose create failed:\n${created.stderr}`);
+  expect(created.status, `docker compose create failed:\n${created.stderr}`).toBe(0);
 
   const result = spawnSync("docker", ["inspect", CONTAINER], { encoding: "utf8" });
-  assert.equal(result.status, 0, `docker inspect failed:\n${result.stderr}`);
+  expect(result.status, `docker inspect failed:\n${result.stderr}`).toBe(0);
 
-  inspected = JSON.parse(result.stdout)[0];
+  inspected = required((JSON.parse(result.stdout) as Inspected[])[0], `${CONTAINER}'s inspection`);
   hostConfig = inspected.HostConfig;
   mounts = mountsOf(inspected);
 });
 
-after(() => {
+afterAll(() => {
   if (!status.reachable) return;
   compose(["down", "--remove-orphans"]);
   // Refused while anything is on it, which leaves it to whoever is.
@@ -248,74 +273,82 @@ after(() => {
   if (hostRoot) rmSync(hostRoot, { recursive: true, force: true });
 });
 
-describe("what the daemon applied", { skip }, () => {
+describe("what the daemon applied", () => {
+  // Skipped, saying why, when the daemon cannot be reached.
+  beforeEach((context) => {
+    if (!status.reachable) context.skip(`cannot reach the Docker daemon: ${status.reason}`);
+  });
+
   it("put the edge on bifrost at the address heimdall trusts", () => {
     const bifrost = inspected.NetworkSettings.Networks.bifrost;
-    assert.ok(bifrost, "the container is not on bifrost");
-    assert.equal(bifrost.IPAMConfig?.IPv4Address, "10.88.0.2");
+    expect(bifrost, "the container is not on bifrost").toBeTruthy();
+    expect(bifrost?.IPAMConfig?.IPv4Address).toBe("10.88.0.2");
   });
 
   it("made the root filesystem read only", () => {
-    assert.equal(hostConfig.ReadonlyRootfs, true);
+    expect(hostConfig.ReadonlyRootfs).toBe(true);
   });
 
   it("dropped all capabilities", () => {
-    assert.deepEqual(hostConfig.CapDrop, ["ALL"]);
-    assert.ok(!hostConfig.CapAdd || hostConfig.CapAdd.length === 0);
+    expect(hostConfig.CapDrop).toStrictEqual(["ALL"]);
+    expect(hostConfig.CapAdd ?? []).toStrictEqual([]);
   });
 
   it("forbade privilege escalation", () => {
     const opts = hostConfig.SecurityOpt ?? [];
-    assert.ok(
+    expect(
       opts.some((opt) => opt.includes("no-new-privileges")),
       `SecurityOpt was ${JSON.stringify(opts)}`
-    );
+    ).toBeTruthy();
   });
 
   it("bound the published port to loopback and nothing else", () => {
-    const bindings = hostConfig.PortBindings["8443/tcp"];
-    assert.equal(bindings.length, 1);
-    assert.equal(bindings[0].HostIp, "127.0.0.1");
-    assert.equal(bindings[0].HostPort, "8443");
+    const bindings = hostConfig.PortBindings["8443/tcp"] ?? [];
+    expect(bindings.length).toBe(1);
+    expect(bindings[0]?.HostIp).toBe("127.0.0.1");
+    expect(bindings[0]?.HostPort).toBe("8443");
   });
 
   it("published no other port", () => {
-    assert.deepEqual(Object.keys(hostConfig.PortBindings), ["8443/tcp"]);
+    expect(Object.keys(hostConfig.PortBindings)).toStrictEqual(["8443/tcp"]);
   });
 
   it("gave the container a tmpfs on /tmp", () => {
     const tmp = mounts.find((mount) => mount.destination === "/tmp");
-    assert.ok(tmp, `no mount on /tmp; mounts were ${JSON.stringify(mounts)}`);
-    assert.equal(tmp.type, "tmpfs");
+    expect(tmp, `no mount on /tmp; mounts were ${JSON.stringify(mounts)}`).toBeTruthy();
+    expect(tmp?.type).toBe("tmpfs");
   });
 
   it("mounted every certificate read only", () => {
     for (const target of CERT_TARGETS) {
       const mount = mounts.find((candidate) => candidate.destination === target);
-      assert.ok(mount, `${target} is not mounted; mounts were ${JSON.stringify(mounts)}`);
-      assert.equal(mount.readOnly, true, `${target} was mounted writable`);
+      expect(mount, `${target} is not mounted; mounts were ${JSON.stringify(mounts)}`).toBeTruthy();
+      expect(mount?.readOnly, `${target} was mounted writable`).toBe(true);
     }
   });
 
   it("mounted the log directory writable", () => {
     const log = mounts.find((mount) => mount.destination === LOG_TARGET);
-    assert.ok(log, `${LOG_TARGET} is not mounted; mounts were ${JSON.stringify(mounts)}`);
-    assert.equal(log.readOnly, false);
+    expect(log, `${LOG_TARGET} is not mounted; mounts were ${JSON.stringify(mounts)}`).toBeTruthy();
+    expect(log?.readOnly).toBe(false);
   });
 
   it("mounted the status directory read only", () => {
     const status = mounts.find((mount) => mount.destination === STATUS_TARGET);
-    assert.ok(status, `${STATUS_TARGET} is not mounted; mounts were ${JSON.stringify(mounts)}`);
-    assert.equal(status.readOnly, true);
+    expect(
+      status,
+      `${STATUS_TARGET} is not mounted; mounts were ${JSON.stringify(mounts)}`
+    ).toBeTruthy();
+    expect(status?.readOnly).toBe(true);
   });
 
   it("mounted nothing unexpected", () => {
     const destinations = mounts.map((mount) => mount.destination).sort();
-    assert.deepEqual(destinations, [...CERT_TARGETS, LOG_TARGET, STATUS_TARGET, "/tmp"].sort());
+    expect(destinations).toStrictEqual([...CERT_TARGETS, LOG_TARGET, STATUS_TARGET, "/tmp"].sort());
   });
 
   it("is not privileged", () => {
-    assert.equal(hostConfig.Privileged, false);
+    expect(hostConfig.Privileged).toBe(false);
   });
 
   /*
@@ -328,10 +361,10 @@ describe("what the daemon applied", { skip }, () => {
    * Compose is in.
    */
   it("applied the memory limit", () => {
-    assert.equal(hostConfig.Memory, EXPECTED_MEMORY_BYTES);
+    expect(hostConfig.Memory).toBe(EXPECTED_MEMORY_BYTES);
   });
 
   it("applied the CPU limit", () => {
-    assert.equal(hostConfig.NanoCpus, EXPECTED_NANO_CPUS);
+    expect(hostConfig.NanoCpus).toBe(EXPECTED_NANO_CPUS);
   });
 });

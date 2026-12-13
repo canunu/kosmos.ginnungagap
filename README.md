@@ -172,7 +172,8 @@ The public certificate rotates independently of all of this: `ouranos` renews it
 | Tool                                     | Role                                                                     |
 | ---------------------------------------- | ------------------------------------------------------------------------ |
 | Node, from the flake's development shell | tooling only. Nothing here runs Node at deploy time or on Kosmos         |
-| `node:test`                              | the test runner, built in, so the suites run with nothing installed      |
+| vitest and TypeScript                    | the test runner, and the tests' language, type-checked by `tsc`          |
+| ESLint                                   | typescript-eslint's and vitest's rules on the tests                      |
 | commitlint and husky                     | conventional commits, enforced on `commit-msg`                           |
 | lint-staged and prettier                 | formatting on `pre-commit`                                               |
 | shellcheck                               | the git hooks, which are shell and easy to break. Required, not optional |
@@ -191,12 +192,14 @@ The public certificate rotates independently of all of this: `ouranos` renews it
 | `npm run build`       | resolves `compose.template.yaml` into `dist/compose.yaml`                   |
 | `npm test`            | the invariant suite. Needs the Docker CLI, not the daemon                   |
 | `npm run test:docker` | creates a container with a stand-in image and inspects it. Needs the daemon |
-| `npm run lint`        | shell and formatting                                                        |
+| `npm run lint`        | shell, formatting, `tsc` and ESLint                                         |
 | `npm run format`      | applies formatting                                                          |
 | `npm run deploy`      | lint, test, build, then copy to Kosmos                                      |
 | `npm run up`          | `docker compose up -d` on Kosmos, over ssh                                  |
 
 ### What is tested, and where
+
+The tests are TypeScript, run by vitest as two projects, `unit` and `docker`, in `vitest.config.ts`, and type-checked by `tsc` with `tsconfig.json`.
 
 The unit suite runs against `docker compose config`, which is client side, so it works with Docker Desktop stopped and takes about a second. It asserts the project's invariants rather than its style, and most of them exist because something else depends on them.
 

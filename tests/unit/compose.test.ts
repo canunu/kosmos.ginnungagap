@@ -14,14 +14,15 @@
  * repository. This file is the only place that link is enforced.
  */
 
-import { describe, it, before } from "node:test";
-import assert from "node:assert/strict";
+import { describe, it, beforeAll, expect } from "vitest";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import type { SpawnSyncReturns } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { toComposeEnv } from "../../scripts/lib/deployment.mjs";
+import { readFixture, readRecord, toComposeEnv } from "../types/deployment.ts";
+import { parseProject, required, serviceOf } from "../types/compose.ts";
+import type { ComposeProject, ComposeService, ComposeVolume } from "../types/compose.ts";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const composePath = join(repoRoot, "compose.template.yaml");
@@ -37,9 +38,7 @@ const recordPath = join(repoRoot, "config", "deployment.json");
  * because nothing else would: every containment assertion is satisfied trivially by
  * a root of `/`.
  */
-const { seed: _seed, ...FIXTURE } = JSON.parse(
-  readFileSync(join(repoRoot, "tests", "fixtures", "deployment.json"), "utf8")
-);
+const { deployment: FIXTURE } = readFixture(repoRoot);
 
 const PROBE_IMAGE = "probe.invalid/yggdrasil:0000000";
 
@@ -65,10 +64,10 @@ const LOG_MOUNT = "/var/log/yggdrasil";
 const STATUS_MOUNT = "/var/lib/yggdrasil/status";
 
 /** Resolve the project the way the build does, with an overridable environment. */
-function composeConfig(overrides = {}) {
+function composeConfig(overrides: Record<string, string> = {}): SpawnSyncReturns<string> {
   const base = toComposeEnv(FIXTURE);
 
-  const env = {
+  const env: NodeJS.ProcessEnv = {
     ...process.env,
     ...base,
     YGGDRASIL_IMAGE: PROBE_IMAGE,
@@ -77,10 +76,6 @@ function composeConfig(overrides = {}) {
     YGGDRASIL_HOST_STATUS_ROOT: STATUS_ROOT,
     ...overrides
   };
-  for (const [key, value] of Object.entries(env)) {
-    if (value === undefined) delete env[key];
-  }
-
   return spawnSync(
     "docker",
     ["compose", "--env-file", "/dev/null", "-f", composePath, "config", "--format", "json"],
@@ -92,28 +87,35 @@ function composeConfig(overrides = {}) {
   );
 }
 
-let project;
-let service;
+let project: ComposeProject;
+let service: ComposeService;
 
-before(() => {
+const ports = (): NonNullable<ComposeService["ports"]> =>
+  required(service.ports, "yggdrasil's ports");
+const volumes = (): ComposeVolume[] => required(service.volumes, "yggdrasil's volumes");
+const binds = (): ComposeVolume[] => volumes().filter((v) => v.type === "bind");
+const mountOn = (target: string): ComposeVolume | undefined =>
+  volumes().find((v) => v.target === target);
+
+beforeAll(() => {
   const result = composeConfig();
 
   if (result.error) {
-    assert.fail(
+    expect.unreachable(
       `could not run docker: ${result.error.message}\n` +
         "The Docker CLI is required for these tests. The daemon is not: `docker compose config` is client side."
     );
   }
 
-  assert.equal(result.status, 0, `docker compose config failed:\n${result.stderr}`);
+  expect(result.status, `docker compose config failed:\n${result.stderr}`).toBe(0);
 
-  project = JSON.parse(result.stdout);
-  service = project.services.yggdrasil;
+  project = parseProject(result.stdout);
+  service = serviceOf(project, "yggdrasil");
 });
 
 describe("project identity", () => {
   it("is named ginnungagap", () => {
-    assert.equal(project.name, "ginnungagap");
+    expect(project.name).toBe("ginnungagap");
   });
 
   it("holds the edge, and not the registry", () => {
@@ -122,31 +124,31 @@ describe("project identity", () => {
     // must be running before anything here starts, which cannot be expressed in a
     // single project because Compose resolves every image before creating any
     // container.
-    assert.deepEqual(Object.keys(project.services), ["yggdrasil"]);
+    expect(Object.keys(project.services)).toStrictEqual(["yggdrasil"]);
   });
 
   it("names its network ginnungagap rather than leaving it as _default", () => {
-    assert.deepEqual(Object.keys(project.networks).sort(), ["bifrost", "ginnungagap"]);
-    assert.equal(project.networks.ginnungagap.name, "ginnungagap");
+    expect(Object.keys(project.networks).sort()).toStrictEqual(["bifrost", "ginnungagap"]);
+    expect(project.networks.ginnungagap?.name).toBe("ginnungagap");
   });
 
   it("joins bifrost, which atlas makes, at the address heimdall trusts", () => {
-    assert.equal(project.networks.bifrost.name, "bifrost");
-    assert.equal(project.networks.bifrost.external, true);
-    assert.equal(project.services.yggdrasil.networks.bifrost.ipv4_address, "10.88.0.2");
+    expect(project.networks.bifrost?.name).toBe("bifrost");
+    expect(project.networks.bifrost?.external).toBe(true);
+    expect(service.networks?.bifrost?.ipv4_address).toBe("10.88.0.2");
   });
 });
 
 describe("exposure", () => {
   it("publishes exactly one port", () => {
-    assert.equal(service.ports.length, 1);
+    expect(ports().length).toBe(1);
   });
 
   it("binds the published port to loopback only", () => {
     // If this fails, read the file header before changing the test.
-    assert.equal(service.ports[0].host_ip, "127.0.0.1");
-    assert.equal(service.ports[0].target, 8443);
-    assert.equal(String(service.ports[0].published), "8443");
+    expect(ports()[0]?.host_ip).toBe("127.0.0.1");
+    expect(ports()[0]?.target).toBe(8443);
+    expect(String(ports()[0]?.published)).toBe("8443");
   });
 
   it("never publishes on a wildcard address, in any service", () => {
@@ -156,26 +158,24 @@ describe("exposure", () => {
     // a real client address.
     for (const [name, declared] of Object.entries(project.services)) {
       for (const port of declared.ports ?? []) {
-        assert.ok(port.host_ip, `${name} publishes ${port.target} with no host_ip`);
-        assert.notEqual(port.host_ip, "0.0.0.0", `${name} publishes ${port.target} on a wildcard`);
-        assert.notEqual(port.host_ip, "::", `${name} publishes ${port.target} on a wildcard`);
+        expect(port.host_ip, `${name} publishes ${port.target} with no host_ip`).toBeTruthy();
+        expect(port.host_ip, `${name} publishes ${port.target} on a wildcard`).not.toBe("0.0.0.0");
+        expect(port.host_ip, `${name} publishes ${port.target} on a wildcard`).not.toBe("::");
       }
     }
   });
 
   it("never publishes the status listener", () => {
-    for (const port of service.ports) {
-      assert.notEqual(
-        port.target,
-        8081,
-        "8081 reports the running build version and must stay internal"
+    for (const port of ports()) {
+      expect(port.target, "8081 reports the running build version and must stay internal").not.toBe(
+        8081
       );
     }
   });
 
   it("never publishes port 80, which hermes answers and never forwards", () => {
-    for (const port of service.ports) {
-      assert.notEqual(port.target, 80);
+    for (const port of ports()) {
+      expect(port.target).not.toBe(80);
     }
   });
 });
@@ -187,56 +187,58 @@ describe("secrets", () => {
     // config/deployment.json, and is copied to Kosmos. Anything secret that
     // reached it would be secret in three places at once.
     const rendered = JSON.stringify(project);
-    assert.doesNotMatch(rendered, /password=/i);
-    assert.doesNotMatch(rendered, /username=/i);
+    expect(rendered).not.toMatch(/password=/i);
+    expect(rendered).not.toMatch(/username=/i);
   });
 });
 
 describe("hardening", () => {
   it("runs with a read only root filesystem", () => {
-    assert.equal(service.read_only, true);
+    expect(service.read_only).toBe(true);
   });
 
   it("drops all capabilities and adds none back", () => {
-    assert.deepEqual(service.cap_drop, ["ALL"]);
-    assert.ok(!service.cap_add || service.cap_add.length === 0);
+    expect(service.cap_drop).toStrictEqual(["ALL"]);
+    expect(service.cap_add ?? []).toStrictEqual([]);
   });
 
   it("forbids privilege escalation", () => {
-    assert.ok(service.security_opt?.includes("no-new-privileges:true"));
+    expect(service.security_opt ?? []).toContain("no-new-privileges:true");
   });
 
   it("is not privileged and does not use host networking", () => {
-    assert.notEqual(service.privileged, true);
-    assert.notEqual(service.network_mode, "host");
+    expect(service.privileged).not.toBe(true);
+    expect(service.network_mode).not.toBe("host");
   });
 
   it("gives nginx a tmpfs for its pid file and temp paths", () => {
-    const tmp = service.volumes.find((v) => v.type === "tmpfs" && v.target === "/tmp");
-    assert.ok(tmp, "a read only root filesystem needs /tmp writable");
+    const tmp = volumes().find((v) => v.type === "tmpfs" && v.target === "/tmp");
+    expect(tmp, "a read only root filesystem needs /tmp writable").toBeTruthy();
   });
 });
 
 describe("mounts", () => {
   it("mounts exactly the expected targets", () => {
-    const targets = service.volumes.map((v) => v.target).sort();
-    assert.deepEqual(targets, [...CERT_MOUNTS, LOG_MOUNT, STATUS_MOUNT, "/tmp"].sort());
+    const targets = volumes()
+      .map((v) => v.target)
+      .sort();
+    expect(targets).toStrictEqual([...CERT_MOUNTS, LOG_MOUNT, STATUS_MOUNT, "/tmp"].sort());
   });
 
   it("mounts the status directory read only, and refuses to create it", () => {
     // atlas writes the file; the edge only ever reads it.
-    const mount = service.volumes.find((v) => v.target === STATUS_MOUNT);
-    assert.ok(mount, `${STATUS_MOUNT} is not mounted`);
-    assert.equal(mount.read_only, true);
-    assert.equal(mount.bind?.create_host_path, false);
-    assert.equal(mount.source, STATUS_ROOT);
+    const mount = mountOn(STATUS_MOUNT);
+    expect(mount, `${STATUS_MOUNT} is not mounted`).toBeTruthy();
+    expect(mount?.read_only).toBe(true);
+    expect(mount?.bind?.create_host_path).toBe(false);
+    expect(mount?.source).toBe(STATUS_ROOT);
   });
 
   it("mounts every certificate read only", () => {
     for (const target of CERT_MOUNTS) {
-      const mount = service.volumes.find((v) => v.target === target);
-      assert.ok(mount, `${target} is not mounted`);
-      assert.equal(mount.read_only, true, `${target} must be read only`);
+      const mount = mountOn(target);
+      expect(mount, `${target} is not mounted`).toBeTruthy();
+      expect(mount?.read_only, `${target} must be read only`).toBe(true);
     }
   });
 
@@ -245,18 +247,17 @@ describe("mounts", () => {
     // container starts anyway, which nginx reports as a certificate it cannot read.
     // This is what stops a reverted mount block restoring that quietly.
     for (const target of CERT_MOUNTS) {
-      const mount = service.volumes.find((v) => v.target === target);
-      assert.equal(
-        mount.bind?.create_host_path,
-        false,
+      const mount = mountOn(target);
+      expect(
+        mount?.bind?.create_host_path,
         `${target} must not have its host path created for it`
-      );
+      ).toBe(false);
     }
   });
 
   it("mounts the log directory writable", () => {
-    const mount = service.volumes.find((v) => v.target === LOG_MOUNT);
-    assert.notEqual(mount.read_only, true);
+    const mount = mountOn(LOG_MOUNT);
+    expect(mount?.read_only).not.toBe(true);
   });
 
   it("never mounts an ancestor of the log root", () => {
@@ -268,30 +269,30 @@ describe("mounts", () => {
     // Implied by the whitelist below, and kept because it names the hazard: a
     // failure here says the mount was widened rather than that a prefix did not
     // match.
-    for (const mount of service.volumes) {
-      if (mount.type !== "bind") continue;
-      assert.ok(
-        !LOG_ROOT.startsWith(`${mount.source}/`),
-        `${mount.source} is an ancestor of the log root ${LOG_ROOT}`
-      );
+    for (const mount of binds()) {
+      const source = mount.source ?? "";
+      expect(
+        LOG_ROOT.startsWith(`${source}/`),
+        `${source} is an ancestor of the log root ${LOG_ROOT}`
+      ).toBe(false);
     }
   });
 
   it("refuses to create a missing log directory", () => {
     // atlas creates it at login. A directory Docker invents instead has a mode
     // nobody chose, and the container starts anyway.
-    const mount = service.volumes.find((v) => v.target === LOG_MOUNT);
-    assert.equal(mount.bind?.create_host_path, false);
+    const mount = mountOn(LOG_MOUNT);
+    expect(mount?.bind?.create_host_path).toBe(false);
   });
 
   it("only mounts from the three configured host roots", () => {
     const allowed = [`${CERT_ROOT}/`, LOG_ROOT, STATUS_ROOT];
-    for (const mount of service.volumes) {
-      if (mount.type !== "bind") continue;
-      assert.ok(
-        allowed.some((prefix) => mount.source.startsWith(prefix)),
-        `unexpected bind mount source: ${mount.source}`
-      );
+    for (const mount of binds()) {
+      const source = mount.source ?? "";
+      expect(
+        allowed.some((prefix) => source.startsWith(prefix)),
+        `unexpected bind mount source: ${source}`
+      ).toBe(true);
     }
   });
 });
@@ -300,12 +301,12 @@ describe("deployment discipline", () => {
   it("pulls only when the image is absent", () => {
     // This is what lets the first bootstrap use the locally built image without
     // contacting draupnir, and is safe only because tags are immutable.
-    assert.equal(service.pull_policy, "missing");
+    expect(service.pull_policy).toBe("missing");
   });
 
   it("pins an explicit tag rather than latest", () => {
-    assert.match(service.image, /:[^:/]+$/, "the image reference carries no tag");
-    assert.doesNotMatch(service.image, /:latest$/);
+    expect(service.image, "the image reference carries no tag").toMatch(/:[^:/]+$/);
+    expect(service.image).not.toMatch(/:latest$/);
   });
 
   it("leaves the initial start to atlas, in every service", () => {
@@ -318,22 +319,22 @@ describe("deployment discipline", () => {
     // instead of escaping it.
     for (const [name, declared] of Object.entries(project.services)) {
       const policy = declared.restart;
-      assert.ok(policy, `${name} declares no restart policy`);
-      assert.ok(
-        policy.startsWith("on-failure"),
-        `${name} declares restart: ${policy}. Only on-failure leaves the first start to atlas`
-      );
+      expect(policy, `${name} declares no restart policy`).toBeTruthy();
+      expect(
+        policy ?? "",
+        `${name} declares restart: ${policy ?? "none"}. Only on-failure leaves the first start to atlas`
+      ).toMatch(/^on-failure/);
     }
   });
 
   it("stops nginx gracefully", () => {
     // SIGTERM is nginx's fast shutdown and drops connections mid-deploy.
-    assert.equal(service.stop_signal, "SIGQUIT");
+    expect(service.stop_signal).toBe("SIGQUIT");
   });
 
   it("checks health against the status listener, which is never published", () => {
     // The deploy waits for healthy, and the image cannot define its own check.
-    assert.deepEqual(service.healthcheck.test, [
+    expect(required(service.healthcheck, "yggdrasil's health check").test).toStrictEqual([
       "CMD",
       "wget",
       "-q",
@@ -347,17 +348,17 @@ describe("deployment discipline", () => {
 describe("the unset image guard", () => {
   it("refuses to resolve when the image is empty", () => {
     const result = composeConfig({ YGGDRASIL_IMAGE: "" });
-    assert.notEqual(result.status, 0, "an empty image must not produce a usable project");
+    expect(result.status, "an empty image must not produce a usable project").not.toBe(0);
   });
 
   it("names the setting to change", () => {
     const result = composeConfig({ YGGDRASIL_IMAGE: "" });
-    assert.match(result.stderr, /config\/deployment\.json/);
+    expect(result.stderr).toMatch(/config\/deployment\.json/);
   });
 
   it("refuses to resolve when the retention setting is missing", () => {
     const result = composeConfig({ YGGDRASIL_LOG_RETENTION_DAYS: "" });
-    assert.notEqual(result.status, 0);
+    expect(result.status).not.toBe(0);
   });
 });
 
@@ -372,16 +373,16 @@ describe("the committed deployment record", () => {
    * are wrong at any value rather than for the values themselves. Re-pathing a
    * deployment must not fail these.
    */
-  const record = JSON.parse(readFileSync(recordPath, "utf8")).yggdrasil;
+  const record = readRecord(recordPath).yggdrasil;
 
-  for (const key of ["hostCertRoot", "hostLogRoot", "hostStatusRoot"]) {
+  for (const key of ["hostCertRoot", "hostLogRoot", "hostStatusRoot"] as const) {
     it(`states ${key} as an absolute path`, () => {
       // The built artifact is read by Docker on Kosmos with no shell and no working
       // directory to be relative to, and the template deliberately does not use
       // ${HOME}, so a relative value here would resolve against whatever ran the
       // build rather than against the account that runs the container.
-      assert.ok(record[key].startsWith("/"), `${key} is ${record[key]}`);
-      assert.ok(!record[key].endsWith("/"), `${key} has a trailing slash: ${record[key]}`);
+      expect(record[key], `${key} is ${record[key]}`).toMatch(/^\//);
+      expect(record[key], `${key} has a trailing slash: ${record[key]}`).not.toMatch(/\/$/);
     });
   }
 
@@ -389,15 +390,15 @@ describe("the committed deployment record", () => {
     // The mount is writable and reaches an Internet facing process. Its parent holds
     // every other component's files, including the session state atlas maintains.
     const parent = record.hostLogRoot.split("/").slice(0, -1).join("/");
-    assert.ok(parent.length > 1, `hostLogRoot has no parent to be inside: ${parent}`);
-    assert.notEqual(record.hostLogRoot, parent);
+    expect(parent.length, `hostLogRoot has no parent to be inside: ${parent}`).toBeGreaterThan(1);
+    expect(record.hostLogRoot).not.toBe(parent);
   });
 
   it("keeps the certificate material outside the writable mount", () => {
     // Certificates are mounted read only and the log directory is not. Nesting one
     // inside the other would put material the edge verifies against inside the only
     // directory it can write to.
-    assert.ok(!record.hostCertRoot.startsWith(`${record.hostLogRoot}/`));
-    assert.ok(!record.hostLogRoot.startsWith(`${record.hostCertRoot}/`));
+    expect(record.hostCertRoot.startsWith(`${record.hostLogRoot}/`)).toBe(false);
+    expect(record.hostLogRoot.startsWith(`${record.hostCertRoot}/`)).toBe(false);
   });
 });

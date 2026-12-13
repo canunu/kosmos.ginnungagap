@@ -10,25 +10,34 @@
   },
   "comments": {
     "noDependencies": "There are no runtime dependencies and there never should be. What is built here is dist/compose.yaml, and the build is docker compose config rather than anything from npm. Node is present only as this repository's tooling language, which is the same role it plays in kosmos.yggdrasil, a repository that also ships no JavaScript.",
-    "testRunner": "The tests use node:test rather than a framework, so the suites run with nothing installed. Only the hooks, commitlint and prettier need node_modules.",
+    "testRunner": "The tests are TypeScript, run by vitest and type-checked by tsc, so every suite needs node_modules. The unit project is the one the push hook runs; the docker project needs the Docker daemon.",
     "deploy": "predeploy runs automatically before deploy, so a compose file that fails its own invariant tests cannot reach Kosmos. That gate is the reason this is an npm script rather than a shell script."
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.1",
     "@commitlint/config-conventional": "^21.2.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "@vitest/eslint-plugin": "^1.6.28",
+    "eslint": "^10.17.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.3.0",
-    "prettier": "^3.9.6"
+    "prettier": "^3.9.6",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "build": "node scripts/build-compose.mjs",
     "clean": "rm -rf dist",
-    "lint": "npm run lint:shell && npm run lint:format",
+    "lint": "npm run lint:shell && npm run lint:format && npm run lint:types && npm run lint:eslint",
     "lint:shell": "node scripts/lint-shell.mjs",
     "lint:format": "prettier --check .",
+    "lint:types": "tsc --noEmit",
+    "lint:eslint": "eslint .",
     "format": "prettier --write .",
-    "test": "node --test \"tests/unit/**/*.test.js\"",
-    "test:docker": "node --test --test-concurrency=1 --test-timeout=300000 \"tests/docker/**/*.test.js\"",
+    "test": "vitest run --project unit",
+    "test:docker": "vitest run --project docker",
     "predeploy": "npm run lint && npm test && npm run build",
     "deploy": "scp dist/compose.yaml typhon@kosmos.local:kosmos/ginnungagap/compose.yaml",
     "up": "ssh -o BatchMode=yes typhon@kosmos.local 'cd ginnungagap && /usr/local/bin/docker compose up -d && /usr/local/bin/docker compose ps'",
@@ -36,6 +45,10 @@
   },
   "lint-staged": {
     "*.{json,md,mjs,yaml,yml}": [
+      "prettier --write"
+    ],
+    "*.ts": [
+      "eslint --fix",
       "prettier --write"
     ],
     ".husky/*": [
