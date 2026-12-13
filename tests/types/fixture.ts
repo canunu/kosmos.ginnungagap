@@ -1,18 +1,9 @@
 /*
- * scripts/lib/deployment.mjs with the types the suites rely on, until it is
- * TypeScript itself, and the fixture both suites resolve the template against.
+ * The deployment record and the fixture both suites resolve the template against.
  */
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import * as deployment from "../../scripts/lib/deployment.mjs";
-
-export const screamingSnake = deployment.screamingSnake as (key: string) => string;
-export const toComposeEnv = deployment.toComposeEnv as (config: unknown) => Record<string, string>;
-export const stripComments = deployment.stripComments as (source: string) => string;
-export const referencedVariables = deployment.referencedVariables as (
-  composeSource: string
-) => Set<string>;
 
 /** The settings of the edge, as config/deployment.json and the fixture hold them. */
 export interface EdgeSettings {

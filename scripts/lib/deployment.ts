@@ -11,7 +11,7 @@
  * per-service settings as more services join the project.
  */
 
-export function screamingSnake(key) {
+export function screamingSnake(key: string): string {
   return key
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
     .replace(/[-\s]+/g, "_")
@@ -24,14 +24,14 @@ export function screamingSnake(key) {
  * Values are stringified because Compose interpolation is textual: a number in
  * the JSON has to reach the file as the same digits it was written as.
  */
-export function toComposeEnv(config) {
+export function toComposeEnv(config: unknown): Record<string, string> {
   if (config === null || typeof config !== "object" || Array.isArray(config)) {
     throw new TypeError("deployment config must be an object of services");
   }
 
-  const env = {};
+  const env: Record<string, string> = {};
 
-  for (const [service, settings] of Object.entries(config)) {
+  for (const [service, settings] of Object.entries(config as Record<string, unknown>)) {
     if (settings === null || typeof settings !== "object" || Array.isArray(settings)) {
       throw new TypeError(`service "${service}" must map to an object of settings`);
     }
@@ -49,7 +49,7 @@ export function toComposeEnv(config) {
         throw new Error(`${service}.${key} collides with another setting on ${name}`);
       }
 
-      env[name] = String(value ?? "");
+      env[name] = String((value as string | number | boolean | null | undefined) ?? "");
     }
   }
 
@@ -69,7 +69,7 @@ export function toComposeEnv(config) {
  * A comment starts at a `#` that begins a line or follows whitespace, and is not
  * inside a quoted scalar.
  */
-export function stripComments(source) {
+export function stripComments(source: string): string {
   return source
     .split("\n")
     .map((line) => {
@@ -81,7 +81,12 @@ export function stripComments(source) {
 
         if (char === "'" && !inDouble) inSingle = !inSingle;
         else if (char === '"' && !inSingle) inDouble = !inDouble;
-        else if (char === "#" && !inSingle && !inDouble && (i === 0 || /\s/.test(line[i - 1]))) {
+        else if (
+          char === "#" &&
+          !inSingle &&
+          !inDouble &&
+          (i === 0 || /\s/.test(line[i - 1] ?? ""))
+        ) {
           return line.slice(0, i);
         }
       }
@@ -97,13 +102,13 @@ export function stripComments(source) {
  * which is the failure this repository is most likely to hit: a variable added
  * to one and forgotten in the other.
  */
-export function referencedVariables(composeSource) {
-  const names = new Set();
+export function referencedVariables(composeSource: string): Set<string> {
+  const names = new Set<string>();
 
   for (const match of stripComments(composeSource).matchAll(
     /\$\{([A-Za-z_][A-Za-z0-9_]*)[^}]*\}/g
   )) {
-    names.add(match[1]);
+    if (match[1]) names.add(match[1]);
   }
 
   return names;

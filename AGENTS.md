@@ -35,7 +35,7 @@ deployed. Trim them for duplication or staleness, not for size.
 
 Two comments are load bearing beyond their text: the `${HOME}` in the certificate
 mount block, and the `${VAR:?}` in the header. Both are what `stripComments` in
-`scripts/lib/deployment.mjs` exists for, and its docstring cites the first — without
+`scripts/lib/deployment.ts` exists for, and its docstring cites the first — without
 it the build reports `HOME` and `VAR` as variables the configuration does not set.
 Remove both and that docstring becomes false.
 

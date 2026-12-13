@@ -1,13 +1,15 @@
-// ESLint for the TypeScript tests: the recommended JavaScript rules, typescript-eslint's
-// strict and stylistic rules with type information from tsconfig.json, and vitest's.
+// ESLint for the TypeScript: the recommended JavaScript rules, typescript-eslint's
+// strict and stylistic rules with type information from tsconfig.json, and
+// vitest's for the tests.
 import js from "@eslint/js";
+import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 import vitest from "@vitest/eslint-plugin";
 
-export default tseslint.config(
+export default defineConfig(
   { ignores: ["node_modules/**", "tests/docker/.tmp/**"] },
   {
-    files: ["tests/**/*.ts", "*.config.ts"],
+    files: ["**/*.ts"],
     extends: [
       js.configs.recommended,
       tseslint.configs.strictTypeChecked,

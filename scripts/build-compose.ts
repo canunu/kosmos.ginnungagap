@@ -27,7 +27,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { referencedVariables, toComposeEnv } from "./lib/deployment.mjs";
+import { referencedVariables, toComposeEnv } from "./lib/deployment.ts";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const composePath = join(repoRoot, "compose.template.yaml");
@@ -35,19 +35,19 @@ const configPath = join(repoRoot, "config", "deployment.json");
 const outDir = join(repoRoot, "dist");
 const outPath = join(outDir, "compose.yaml");
 
-function fail(message) {
+function fail(message: string): never {
   console.error(`build-compose: ${message}`);
   process.exit(1);
 }
 
-const config = JSON.parse(readFileSync(configPath, "utf8"));
+const config: unknown = JSON.parse(readFileSync(configPath, "utf8"));
 const composeSource = readFileSync(composePath, "utf8");
 
-let env;
+let env: Record<string, string>;
 try {
   env = toComposeEnv(config);
 } catch (error) {
-  fail(`${configPath}: ${error.message}`);
+  fail(`${configPath}: ${error instanceof Error ? error.message : String(error)}`);
 }
 
 // Check the template and the configuration against each other before handing
@@ -84,7 +84,7 @@ if (result.error) {
 }
 
 if (result.status !== 0) {
-  process.stderr.write(result.stderr ?? "");
+  process.stderr.write(result.stderr);
   fail("docker compose config rejected the project");
 }
 

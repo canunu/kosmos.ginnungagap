@@ -16,6 +16,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.2.1",
     "@commitlint/config-conventional": "^21.2.0",
+    "@commitlint/types": "^21.3.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
     "@vitest/eslint-plugin": "^1.6.28",
@@ -28,10 +29,10 @@
     "vitest": "^5.1.2"
   },
   "scripts": {
-    "build": "node scripts/build-compose.mjs",
+    "build": "node scripts/build-compose.ts",
     "clean": "rm -rf dist",
     "lint": "npm run lint:shell && npm run lint:format && npm run lint:types && npm run lint:eslint",
-    "lint:shell": "node scripts/lint-shell.mjs",
+    "lint:shell": "node scripts/lint-shell.ts",
     "lint:format": "prettier --check .",
     "lint:types": "tsc --noEmit",
     "lint:eslint": "eslint --max-warnings 0 .",
@@ -44,7 +45,7 @@
     "prepare": "husky"
   },
   "lint-staged": {
-    "*.{json,md,mjs,yaml,yml}": [
+    "*.{json,md,yaml,yml}": [
       "prettier --write"
     ],
     "*.ts": [
@@ -52,7 +53,7 @@
       "prettier --write"
     ],
     ".husky/*": [
-      "node scripts/lint-shell.mjs"
+      "node scripts/lint-shell.ts"
     ]
   }
 }

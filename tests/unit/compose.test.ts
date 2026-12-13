@@ -20,7 +20,8 @@ import type { SpawnSyncReturns } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { readFixture, readRecord, toComposeEnv } from "../types/deployment.ts";
+import { toComposeEnv } from "../../scripts/lib/deployment.ts";
+import { readFixture, readRecord } from "../types/fixture.ts";
 import { parseProject, required, serviceOf } from "../types/compose.ts";
 import type { ComposeProject, ComposeService, ComposeVolume } from "../types/compose.ts";
 

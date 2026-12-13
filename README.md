@@ -49,7 +49,7 @@ compose.template.yaml     the template: one service, its network, and bifrost
 config/deployment.json    what varies, and the deployment record
 tests/fixtures/           the deployment the suites resolve against
 dist/compose.yaml         the built artifact, untracked, what Kosmos runs
-scripts/build-compose.mjs the build
+scripts/build-compose.ts  the build
 scripts/lib/              the configuration to environment mapping
 tests/unit/               the project's invariants; no daemon needed
 tests/docker/             what the daemon actually applied
@@ -169,14 +169,14 @@ The public certificate rotates independently of all of this: `ouranos` renews it
 
 ### Tools
 
-| Tool                                     | Role                                                                     |
-| ---------------------------------------- | ------------------------------------------------------------------------ |
-| Node, from the flake's development shell | tooling only. Nothing here runs Node at deploy time or on Kosmos         |
-| vitest and TypeScript                    | the test runner, and the tests' language, type-checked by `tsc`          |
-| ESLint                                   | typescript-eslint's and vitest's rules on the tests                      |
-| commitlint and husky                     | conventional commits, enforced on `commit-msg`                           |
-| lint-staged and prettier                 | formatting on `pre-commit`                                               |
-| shellcheck                               | the git hooks, which are shell and easy to break. Required, not optional |
+| Tool                                     | Role                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Node, from the flake's development shell | tooling only. Nothing here runs Node at deploy time or on Kosmos                                 |
+| vitest and TypeScript                    | the test runner, and the language of the scripts, configuration and tests, type-checked by `tsc` |
+| ESLint                                   | typescript-eslint's and vitest's rules on the tests                                              |
+| commitlint and husky                     | conventional commits, enforced on `commit-msg`                                                   |
+| lint-staged and prettier                 | formatting on `pre-commit`                                                                       |
+| shellcheck                               | the git hooks, which are shell and easy to break. Required, not optional                         |
 
 ### Setup
 
@@ -199,7 +199,7 @@ The public certificate rotates independently of all of this: `ouranos` renews it
 
 ### What is tested, and where
 
-The tests are TypeScript, run by vitest as two projects, `unit` and `docker`, in `vitest.config.ts`, and type-checked by `tsc` with `tsconfig.json`.
+The scripts, the configuration files and the tests are TypeScript. Node runs the scripts and configuration from source, stripping their types; vitest runs the tests as two projects, `unit` and `docker`, in `vitest.config.ts`; and `tsc` type-checks all of it with `tsconfig.json`.
 
 The unit suite runs against `docker compose config`, which is client side, so it works with Docker Desktop stopped and takes about a second. It asserts the project's invariants rather than its style, and most of them exist because something else depends on them.
 
@@ -211,7 +211,7 @@ It deliberately does not build or exercise the `yggdrasil` image. That is covere
 
 ### Git hooks
 
-- `commit-msg`: conventional commit validation, scopes in `commitlint.config.mjs`
+- `commit-msg`: conventional commit validation, scopes in `commitlint.config.ts`
 - `pre-commit`: lint-staged
 - `pre-push`: lint, then the unit suite
 

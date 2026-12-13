@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const hooksDir = join(repoRoot, ".husky");
 
-function hookScripts() {
+function hookScripts(): string[] {
   if (!existsSync(hooksDir)) return [];
 
   return readdirSync(hooksDir)
@@ -34,7 +34,7 @@ function hookScripts() {
     .filter((path) => statSync(path).isFile());
 }
 
-function have(tool) {
+function have(tool: string): boolean {
   return spawnSync(tool, ["--version"], { stdio: "ignore" }).status === 0;
 }
 

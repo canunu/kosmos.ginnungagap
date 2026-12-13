@@ -12,7 +12,7 @@ import {
   screamingSnake,
   stripComments,
   toComposeEnv
-} from "../types/deployment.ts";
+} from "../../scripts/lib/deployment.ts";
 
 describe("screamingSnake", () => {
   it("splits camelCase", () => {

@@ -23,7 +23,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { readFixture, toComposeEnv } from "../types/deployment.ts";
+import { toComposeEnv } from "../../scripts/lib/deployment.ts";
+import { readFixture } from "../types/fixture.ts";
 import { required } from "../types/compose.ts";
 
 /** The parts of `docker inspect` the suite reads. */

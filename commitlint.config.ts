@@ -3,6 +3,8 @@
 // Every repository on the platform uses the Conventional Commits specification:
 //
 // https://www.conventionalcommits.org/en/v1.0.0/
+import { RuleConfigSeverity, type UserConfig } from "@commitlint/types";
+
 export default {
   extends: ["@commitlint/config-conventional"],
   rules: {
@@ -15,7 +17,7 @@ export default {
     // `git log --grep "(config)"` a readable deployment history, which is the
     // property the tracked configuration exists for.
     "scope-enum": [
-      2,
+      RuleConfigSeverity.Error,
       "always",
       [
         "compose",
@@ -29,12 +31,12 @@ export default {
     ],
     // The default of 100 is generous enough that hitting it usually means the
     // subject is describing two changes.
-    "header-max-length": [2, "always", 100],
+    "header-max-length": [RuleConfigSeverity.Error, "always", 100],
 
-    // Level 2 rather than the preset's 1. The commit-msg hook also passes
+    // An error rather than the preset's warning. The commit-msg hook also passes
     // --strict, which promotes every warning to a failure, so this is belt and
     // braces: the level states the intent here, and the flag catches the rules
     // this file does not name.
-    "body-max-line-length": [2, "always", 100]
+    "body-max-line-length": [RuleConfigSeverity.Error, "always", 100]
   }
-};
+} satisfies UserConfig;

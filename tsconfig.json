@@ -1,5 +1,5 @@
 {
-  "$comment": "Type-checking only: vitest runs the tests from source, and nothing here is emitted. allowJs without checkJs lets a test import a JavaScript module with inferred types until that module moves to TypeScript.",
+  "$comment": "Type-checking only: Node runs the scripts and configs from source by stripping their types, vitest runs the tests, and nothing here is emitted.",
   "compilerOptions": {
     "target": "es2025",
     "lib": ["es2025"],
@@ -15,11 +15,9 @@
     "erasableSyntaxOnly": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
-    "allowJs": true,
-    "checkJs": false,
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["tests/**/*.ts", "*.config.ts"],
+  "include": ["scripts/**/*.ts", "tests/**/*.ts", "*.config.ts"],
   "exclude": ["tests/docker/.tmp"]
 }
