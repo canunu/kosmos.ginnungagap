@@ -6,11 +6,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797266060,
-        "narHash": "sha256-VKGZMtARsYT7K7306yClTAAicMDLjehU5/HDVIAUnp8=",
+        "lastModified": 1797884695,
+        "narHash": "sha256-KT+6tRymn6Wti2zSnvSR2rs4ZEolAXsVk5IWQsnlKOY=",
         "ref": "refs/heads/main",
-        "rev": "6366741106779da7509fb2f05bb89d2fdf38118c",
-        "revCount": 39,
+        "rev": "f69b7a446c795de4ec5102a3ec86617c36f212d8",
+        "revCount": 42,
         "type": "git",
         "url": "https://git.canunu.me/kosmos/kosmos.akmon"
       },
@@ -43,11 +43,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1797089183,
-        "narHash": "sha256-8pBgmprtVWV3hA7J31K7NwHl9W8G9B27mjrBEAHa/yM=",
+        "lastModified": 1797719385,
+        "narHash": "sha256-UgwRsfGoNoMjKFOyAY/xWPsF2XcxUUAt54h///W4ceU=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "ff8c1669a92f2e940794464130164ea73ed8c9a6",
+        "rev": "278fc0985ac9e8660f513971a9192699f0b63dd1",
         "type": "github"
       },
       "original": {
