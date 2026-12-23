@@ -1,13 +1,16 @@
 # Deploys the project to Kosmos when what it deploys changes: the image reference
 # in config/deployment.json, which is the approval to deploy, or the template.
 #
-# Two jobs, split by what each needs. The checks npm run deploy makes from a
+# Three jobs, split by what each needs. The checks npm run deploy makes from a
 # development machine install packages from npm and run their code, so they run
 # on sindri, in a pod of their own in svartalfheim, and render dist/compose.yaml
 # there. The deploy needs the host, so it runs on talos as typhon, once the checks
 # pass: it takes the rendered file from the checks' outputs, confirms its sha256,
 # and copies it into ~/kosmos/ginnungagap. It checks nothing out and installs and runs
-# nothing of the repository's.
+# nothing of the repository's. The smoke then asks the live edge whether
+# authorization is still whole, through kosmos.bootstrap's reusable workflow: a
+# deploy that leaves a gated path open or sign-in down fails here, which the forge
+# reports, and leaves the previous record in git one revert away.
 name: deploy
 
 on:
@@ -71,3 +74,7 @@ jobs:
           done
           docker compose ps
           [ "$status" = healthy ]
+
+  smoke:
+    needs: deploy
+    uses: kosmos/kosmos.bootstrap/.gitea/workflows/smoke-auth.yml@main
