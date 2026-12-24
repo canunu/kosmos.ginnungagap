@@ -7,14 +7,44 @@ what changes when an agent is the one working.
 
 ## Invoking commands
 
-The directory above this one is not a repository, so commands need the prefix:
-`npm --prefix kosmos.ginnungagap <script>`, `git -C kosmos.ginnungagap <command>`.
+The toolchain is this repository's Nix development shell, which direnv enters for
+a person on `cd`. An agent's commands run in fresh shells that never load direnv,
+so run tools through it: `direnv exec . <command>`.
 
 `npm test` needs the Docker CLI but not the daemon, so it runs sandboxed. **`npm
 run test:docker` needs the daemon**, which the sandbox cannot reach, so it requires
 an unsandboxed command. It is safe to run: it uses a stand-in image under a
 separate project name and tears down after itself, so a real `ginnungagap` on the
 same machine is untouched.
+
+## Suites that start containers
+
+- **One suite at a time per container name.** A suite's `afterAll` removes its
+  containers by name, so a second run started before the first has finished removes
+  the first one's mid-test, and the failure reads as `ECONNREFUSED`.
+- **Give every container on a suite network an explicit address when the
+  configuration under test names addresses.** Docker hands the subnet's lowest free
+  address to the first container without one, which is the address a literal in the
+  configuration may name.
+- **The configuration under test is the artefact.** A stand-in rewritten for the
+  suite tests the stand-in.
+
+## Commit messages
+
+Conventional commits, with scopes from `commitlint.config.ts`. Body lines wrap at
+100 characters and never begin `word:`, which commitlint reads as a footer token and
+rejects on `footer-leading-blank`. Use a repeated `-m` for paragraphs or pass the
+message on stdin with `git commit -F -` and a quoted heredoc. Do not reach for
+`--no-verify` — it also switches off the commit message hook.
+
+## Changes reach main by pull request
+
+`main` is protected: commit on `dev`, push `dev`, and open a pull request from `dev`
+into `main`. The `.gitea/workflows/checks.yml` runs lint and the unit suite on
+`sindri` and the docker suite on `fenrir`; it merges fast-forward once they pass. A
+merge to `main` redeploys the edge when the deployment record or template changes.
+**Merges are fast-forward only, so `dev` must contain `main`** — when `main` has
+moved, merge `origin/main` into `dev` and push that; never force-push `dev`.
 
 ## Two failures that are not defects
 
@@ -48,3 +78,9 @@ repositories are held together; do not relax it to make something pass.
 
 Setting `container_name` would break `tests/docker/runtime.test.ts`, which
 hard-codes the generated `ginnungagap-yggdrasil-1`.
+
+## Claims about validation
+
+Say plainly what was run and what was not. The unit suite checks what the files say;
+only the docker suite checks what the services do. What has been done on Kosmos is
+recorded in `kosmos.bootstrap/docs/99_CurrentState.md`.
