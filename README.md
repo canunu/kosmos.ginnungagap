@@ -233,6 +233,11 @@ Every other check fails rather than warns. A check that does not block is a chec
 
 The docker suite above is the single exception, and only because an unreachable daemon says nothing about the change being pushed. It reports why it could not run, since "not running" and "not permitted to connect" send you to look in different places.
 
+## Conventions
+
+- **Commit messages** are [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/), with scopes enumerated in `commitlint.config.ts` and enforced by the `commit-msg` hook. Body lines wrap at 100 characters and never begin `word:`, which commitlint reads as a footer token and rejects.
+- **Changes reach `main` by pull request**: commit on `dev`, push `dev`, and open a pull request from `dev` into `main`. `.gitea/workflows/checks.yml` runs the deploy's own checks on `sindri` and the docker suite on `fenrir`. Merges are fast-forward only, so `dev` must contain `main`: when `main` has moved, merge `origin/main` into `dev` and push that; never force-push `dev`. A merge to `main` that changes the deployment record or the template redeploys the edge — see [Deploying a new version](#deploying-a-new-version).
+
 ## Verification
 
 1. `npm run build` writes `dist/compose.yaml` with the image reference resolved

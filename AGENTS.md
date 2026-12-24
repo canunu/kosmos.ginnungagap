@@ -29,22 +29,15 @@ same machine is untouched.
 - **The configuration under test is the artefact.** A stand-in rewritten for the
   suite tests the stand-in.
 
-## Commit messages
+## Committing and merging
 
-Conventional commits, with scopes from `commitlint.config.ts`. Body lines wrap at
-100 characters and never begin `word:`, which commitlint reads as a footer token and
-rejects on `footer-leading-blank`. Use a repeated `-m` for paragraphs or pass the
-message on stdin with `git commit -F -` and a quoted heredoc. Do not reach for
-`--no-verify` — it also switches off the commit message hook.
-
-## Changes reach main by pull request
-
-`main` is protected: commit on `dev`, push `dev`, and open a pull request from `dev`
-into `main`. The `.gitea/workflows/checks.yml` runs lint and the unit suite on
-`sindri` and the docker suite on `fenrir`; it merges fast-forward once they pass. A
-merge to `main` redeploys the edge when the deployment record or template changes.
-**Merges are fast-forward only, so `dev` must contain `main`** — when `main` has
-moved, merge `origin/main` into `dev` and push that; never force-push `dev`.
+The commit message rules and how changes reach `main` are in `README.md`'s
+Conventions section — read them there, not here. Pass a multi-paragraph message
+on stdin (`git commit -F -` with a quoted heredoc) so the wrapping survives, and
+do not reach for `--no-verify` — it also switches off the commit message hook.
+Note what a merge costs: a merge to `main` redeploys the edge when the
+deployment record or template changes, so merge only when the change is meant
+to be live.
 
 ## Two failures that are not defects
 
@@ -69,12 +62,11 @@ mount block, and the `${VAR:?}` in the header. Both are what `stripComments` in
 it the build reports `HOME` and `VAR` as variables the configuration does not set.
 Remove both and that docstring becomes false.
 
-**The loopback binding is a cross-repository invariant.** `kosmos.yggdrasil`'s
-nginx sets `set_real_ip_from 0.0.0.0/0` and trusts a PROXY protocol header from any
-source, which is safe _only_ because nothing off-host can open that connection.
-Publishing on `0.0.0.0` would turn that trust into client address spoofing, from a
-change made here. The unit suite asserting `127.0.0.1` is the only place the two
-repositories are held together; do not relax it to make something pass.
+**The loopback binding must not move.** Why the `127.0.0.1` publication is load
+bearing — and what breaks across `kosmos.yggdrasil` if it does — is in
+`README.md`'s "What is tested, and where". Do not relax the assertion to make a
+test pass, and treat any change to the published address as a security change
+across both repositories.
 
 Setting `container_name` would break `tests/docker/runtime.test.ts`, which
 hard-codes the generated `ginnungagap-yggdrasil-1`.
