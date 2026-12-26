@@ -6,11 +6,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1798255377,
-        "narHash": "sha256-Pn242566aRw50O5Cv/w5xTu/TWzcw+7sDtFf2t+dfDQ=",
+        "lastModified": 1798324674,
+        "narHash": "sha256-vpwWLa+HJimzdqg1VT+fDu2+s9LqsWnW2iwdNe9FZe4=",
         "ref": "refs/heads/main",
-        "rev": "a24e2bbc23a54f2d611a4aeae54195dd9403deea",
-        "revCount": 60,
+        "rev": "4f57e13c11f55c5f8b65600e0a4bfa4594884d41",
+        "revCount": 64,
         "type": "git",
         "url": "https://git.canunu.me/kosmos/kosmos.akmon"
       },
