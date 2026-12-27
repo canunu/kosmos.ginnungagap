@@ -3,8 +3,8 @@
 # reach dev, their pushes running no hooks. A pull request cannot be merged until
 # these pass.
 #
-# The unit job is what npm run deploy and the deploy workflow run first: lint, the
-# unit suite and the build. The docker suite runs only here and by hand: it needs
+# The unit job is the gate, npm run build:release, which the push hook, npm run
+# deploy and the deploy workflow run too: lint, the build and the unit suite. The docker suite runs only here and by hand: it needs
 # a Docker daemon, which fenrir gives each job inside its own pod on
 # kubehazard01, and it creates the project against a real daemon. Deploying is
 # deploy.yml's, on the merge, when the deployment record or template changes.
@@ -30,10 +30,10 @@ jobs:
           git fetch -q --depth 1 "${{ gitea.server_url }}/${{ gitea.repository }}.git" "${{ gitea.sha }}"
           git checkout -q FETCH_HEAD
 
-      - name: Lint and unit suite
+      - name: Validation gate
         run: |
           npm ci --no-audit --no-fund
-          npm run predeploy
+          npm run build:release
 
   docker:
     runs-on: fenrir

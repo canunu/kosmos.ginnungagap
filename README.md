@@ -187,15 +187,18 @@ The public certificate rotates independently of all of this: `ouranos` renews it
 
 ### Commands
 
-| Command               | Does                                                                        |
-| --------------------- | --------------------------------------------------------------------------- |
-| `npm run build`       | resolves `compose.template.yaml` into `dist/compose.yaml`                   |
-| `npm test`            | the invariant suite. Needs the Docker CLI, not the daemon                   |
-| `npm run test:docker` | creates a container with a stand-in image and inspects it. Needs the daemon |
-| `npm run lint`        | shell, formatting, `tsc` and ESLint                                         |
-| `npm run format`      | applies formatting                                                          |
-| `npm run deploy`      | lint, test, build, then copy to Kosmos                                      |
-| `npm run up`          | `docker compose up -d` on Kosmos, over ssh                                  |
+| Command                 | Does                                                                        |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `npm run build:release` | the validation gate: lint, the build and the unit suite                     |
+| `npm run build`         | resolves `compose.template.yaml` into `dist/compose.yaml`                   |
+| `npm test`              | the invariant suite. Needs the Docker CLI, not the daemon                   |
+| `npm run test:docker`   | creates a container with a stand-in image and inspects it. Needs the daemon |
+| `npm run lint`          | shell, formatting, `tsc` and ESLint                                         |
+| `npm run format`        | applies formatting                                                          |
+| `npm run deploy`        | the validation gate, then copy to Kosmos                                    |
+| `npm run up`            | `docker compose up -d` on Kosmos, over ssh                                  |
+
+**`npm run build:release` is the validation gate**: lint, the build and the unit suite, in that order, stopping at the first failure. The push hook, every pull request's `unit` job in `.gitea/workflows/checks.yml` and `npm run deploy` all run it; run it yourself before opening a pull request. The docker suite, on `fenrir`, gates a pull request as well.
 
 ### What is tested, and where
 
@@ -213,13 +216,13 @@ It deliberately does not build or exercise the `yggdrasil` image. That is covere
 
 - `commit-msg`: conventional commit validation, scopes in `commitlint.config.ts`
 - `pre-commit`: lint-staged
-- `pre-push`: lint, then the unit suite
+- `pre-push`: `npm run build:release`, the validation gate
 
 Tests run on push rather than on commit. A series of commits then costs one test run instead of one each, and the commit hook stays quick enough that nobody reaches for `--no-verify` to get past it.
 
 Push is also the only gate that sees everything going out. A push can carry commits made with `--no-verify`, rebased in from elsewhere, or written on a machine where the hooks were never installed, so nothing earlier is a guarantee about what is actually being pushed.
 
-**The docker suite runs on every pull request into `main`, and by hand**, not in a hook. `.gitea/workflows/checks.yml` runs `npm run predeploy`, the checks a deploy makes, on `sindri`, and the docker suite on `fenrir`, which gives each job a Docker daemon of its own; a pull request merges once both pass.
+**The docker suite runs on every pull request into `main`, and by hand**, not in a hook. `.gitea/workflows/checks.yml` runs the validation gate on `sindri`, and the docker suite on `fenrir`, which gives each job a Docker daemon of its own; a pull request merges once both pass.
 
 ### Nothing else is advisory
 

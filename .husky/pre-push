@@ -1,4 +1,5 @@
-# Lint and the unit suite, before anything leaves the machine.
+# The validation gate, before anything leaves the machine: the command every pull
+# request runs too.
 #
 # Tests run here rather than on pre-commit for two reasons. A series of commits
 # costs one test run instead of one each, and the commit hook stays fast enough
@@ -25,8 +26,7 @@ case "$(command -v node 2>/dev/null)" in
     ;;
 esac
 
-npm run lint
-npm test
+npm run build:release
 
 # The docker suite does not run here. It needs a Docker daemon, takes minutes, and
 # runs on every pull request into main, on fenrir, which is where it gates what
