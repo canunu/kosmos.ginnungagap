@@ -1,6 +1,6 @@
 {
   "yggdrasil": {
-    "image": "oci.amalthea.hades.kosmos.internal:5000/yggdrasil:8e3316e767d99716488738dadae5a283cdf9ff2a",
+    "image": "oci.amalthea.hades.kosmos.internal:5000/yggdrasil:de78e4f99610bd78550f152c7ff0ae312223d075",
     "logRetentionDays": 30,
     "cpuLimit": "2",
     "memoryLimit": "1g",
