@@ -2,7 +2,7 @@
  * Turns config/deployment.json into the environment that Compose interpolates.
  *
  * The mapping is mechanical and deliberately dull: a service `yggdrasil` with a
- * key `logRetentionDays` becomes `YGGDRASIL_LOG_RETENTION_DAYS`. Nothing here
+ * key `cpuLimit` becomes `YGGDRASIL_CPU_LIMIT`. Nothing here
  * knows what any particular setting means, so adding one is an edit to the JSON
  * and to compose.template.yaml, and not to this file.
  *

@@ -40,7 +40,7 @@ The dotted edge is the only surprising one: the edge's own image comes from a re
 | pin the exact image versions deployed, with history      | decide what the images contain                                                                                     |
 | name the project and its network                         | appear in any DNS name, because it names a grouping                                                                |
 | build a resolved compose file and copy it to Kosmos      | bring itself up at login, which `atlas` does                                                                       |
-| hold the only writable mount the edge has                | run the registry, which has a project of its own in [kosmos.draupnir](https://github.com/canunu/kosmos.draupnir)   |
+| cap the edge's container log                             | run the registry, which has a project of its own in [kosmos.draupnir](https://github.com/canunu/kosmos.draupnir)   |
 
 ## Layout
 
@@ -74,17 +74,15 @@ Two consequences, both accepted:
 
 ### Configuration
 
-`config/deployment.json` holds what varies. A service's settings become Compose variables mechanically, so `yggdrasil.logRetentionDays` is `YGGDRASIL_LOG_RETENTION_DAYS`:
+`config/deployment.json` holds what varies. A service's settings become Compose variables mechanically, so `yggdrasil.cpuLimit` is `YGGDRASIL_CPU_LIMIT`:
 
 ```json
 {
   "yggdrasil": {
     "image": "oci.amalthea.hades.kosmos.internal:5000/yggdrasil:<git-sha>",
-    "logRetentionDays": 30,
     "cpuLimit": "2",
     "memoryLimit": "1g",
     "hostCertRoot": "/Users/typhon/certs",
-    "hostLogRoot": "/Users/typhon/var/kosmos/yggdrasil",
     "hostStatusRoot": "/Users/typhon/var/kosmos/atlas/status"
   }
 }
@@ -104,7 +102,7 @@ An index, not the arguments. Each line says what was chosen and enough to recogn
 | immutable git SHA tags, never `latest`            | rollback is one line, and it is what makes `pull_policy: missing` safe                                                                                                                |
 | configuration tracked, artifact not               | the pinned tag is the deployment record and wants history; the built file is derivable and would only add churn                                                                       |
 | published to `127.0.0.1` only                     | the listener trusts a PROXY header from any source, which is only safe if nothing off-host can open the connection                                                                    |
-| `read_only`, `cap_drop: ALL`, `no-new-privileges` | nothing writes outside the log mount and `/tmp`, so the container has no route to more than it started with                                                                           |
+| `read_only`, `cap_drop: ALL`, `no-new-privileges` | nothing writes outside `/tmp`, so the container has no route to more than it started with                                                                                             |
 | `tmpfs` on `/tmp`, in long form                   | the image relocates the pid file and all five temp paths there so the root can be read only, and the size matters                                                                     |
 | `stop_signal: SIGQUIT`                            | nginx's graceful shutdown. The default `SIGTERM` is its fast one and drops connections mid-deploy, which clients see                                                                  |
 | network named `ginnungagap`                       | the project's own network, named for it                                                                                                                                               |
@@ -130,7 +128,6 @@ The container fails clearly rather than mysteriously when one of these is missin
 | Docker Desktop running                                                 | there is no daemon otherwise, and it is a GUI application that has to be set to start at login                      |
 | `/Users/typhon/certs/canunu.me/canunu.me.fullchain.pem` and its `.key` | mounted as files, each with `create_host_path: false`, so a missing source stops the container with the path named  |
 | `/Users/typhon/certs/kosmos-local-ca/kosmos-local-ca.crt`              | the authority that internal upstreams are verified against                                                          |
-| `/Users/typhon/var/kosmos/yggdrasil` exists and is writable by uid 101 | the entrypoint checks both and exits with an explanation. The most likely first run failure                         |
 | `yggdrasil.image` set in `config/deployment.json`                      | the build refuses to produce an artifact, with an explanation, while it is empty                                    |
 | the images present locally or pullable                                 | see [Bootstrapping](#bootstrapping)                                                                                 |
 | the registry running, if the edge's image is not already local         | it is a separate project; `atlas` starts it first. See [kosmos.draupnir](https://github.com/canunu/kosmos.draupnir) |
@@ -246,7 +243,7 @@ The docker suite above is the single exception, and only because an unreachable 
 1. `npm run build` writes `dist/compose.yaml` with the image reference resolved
 2. `curl --haproxy-protocol -sI --resolve canunu.me:8443:127.0.0.1 https://canunu.me:8443/ping` reaches the edge directly
 3. `curl -sI https://canunu.me/ping` reaches it through `hermes`
-4. `ls -l /Users/typhon/var/kosmos/yggdrasil/` shows `yggdrasil.error.log` and a dated access log
+4. `docker logs ginnungagap-yggdrasil` shows the access log's JSON entries and the startup banner
 
 The PROXY protocol flag in step 2 is not optional. Once the listener requires the header, a plain `curl` against the published port cannot complete a request, so its failure would mean nothing.
 

@@ -122,19 +122,6 @@ services:
         bind:
           create_host_path: false
 
-      # The only writable bind mount, and this component's own directory rather than
-      # the shared root above it: mounting that would give an Internet facing
-      # process write access to every other component's files, including atlas's
-      # session state. The unit suite asserts this root is never an ancestor of
-      # anything mounted. atlas creates it at login, and a directory Docker invented
-      # instead would have a mode nobody chose. It must be writable by uid 101; the
-      # entrypoint checks and explains.
-      - type: bind
-        source: ${YGGDRASIL_HOST_LOG_ROOT:?}
-        target: /var/log/yggdrasil
-        bind:
-          create_host_path: false
-
       # The component status the page serves, which atlas's heartbeat writes. Read
       # only, and atlas's own directory for it rather than anything wider, so the
       # edge can read one file it did not write and nothing beside it. atlas creates
@@ -158,8 +145,8 @@ services:
         tmpfs:
           size: 268435456
 
-    # Nothing writes outside the log mount and /tmp, which turns a compromise of
-    # nginx from persistent into transient.
+    # Nothing writes outside /tmp, which turns a compromise of nginx from
+    # persistent into transient.
     read_only: true
 
     # Not even NET_BIND_SERVICE, which is why the image listens above 1024.
@@ -204,21 +191,14 @@ services:
       retries: 3
 
     logging:
-      # nginx writes both streams to files on the log mount, so stdout carries
-      # only the startup banner and whatever goes wrong before nginx takes over:
-      # tiny in normal operation, unbounded in a crash loop, which is what this
-      # caps. The nginx logs themselves rotate under their own scheme.
+      # nginx writes access logs to stdout and diagnostics to stderr, so both
+      # streams arrive here and muninn-logs reads them. At about 70 MB a day,
+      # three 50 MB files hold roughly two days while a collector is down.
       driver: json-file
       options:
-        max-size: 10m
+        max-size: 50m
         max-file: "3"
         tag: "{{.Name}}"
-
-    environment:
-      # A policy knob, so changing it is a redeploy rather than a rebuild.
-      # YGGDRASIL_LOG_DIR is fixed by the log mount above and set in the image; a
-      # second copy here could disagree with it.
-      YGGDRASIL_LOG_RETENTION_DAYS: ${YGGDRASIL_LOG_RETENTION_DAYS:?set yggdrasil.logRetentionDays in config/deployment.json}
 
     networks:
       ginnungagap: {}

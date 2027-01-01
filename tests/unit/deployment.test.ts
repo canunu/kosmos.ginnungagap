@@ -16,7 +16,7 @@ import {
 
 describe("screamingSnake", () => {
   it("splits camelCase", () => {
-    expect(screamingSnake("logRetentionDays")).toBe("LOG_RETENTION_DAYS");
+    expect(screamingSnake("cpuLimit")).toBe("CPU_LIMIT");
   });
 
   it("leaves a single lowercase word alone but for case", () => {
@@ -31,11 +31,11 @@ describe("screamingSnake", () => {
 
 describe("toComposeEnv", () => {
   it("joins the service and the key", () => {
-    const env = toComposeEnv({ yggdrasil: { image: "example/x:1", logRetentionDays: 30 } });
+    const env = toComposeEnv({ yggdrasil: { image: "example/x:1", cpuLimit: "2" } });
 
     expect(env).toStrictEqual({
       YGGDRASIL_IMAGE: "example/x:1",
-      YGGDRASIL_LOG_RETENTION_DAYS: "30"
+      YGGDRASIL_CPU_LIMIT: "2"
     });
   });
 

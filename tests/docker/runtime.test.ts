@@ -11,8 +11,9 @@
  * the same reason: the subject here is this project's runtime contract, not
  * yggdrasil, whose own image is covered by the docker suite in kosmos.yggdrasil.
  *
- * A separate project name is used throughout so that running this can never
- * disturb a real ginnungagap on the same machine.
+ * A separate project name isolates networks and volumes, but the explicit
+ * container_name is the production name: never run this suite against the
+ * production daemon.
  */
 
 import { describe, it, beforeAll, afterAll, beforeEach, expect } from "vitest";
@@ -36,6 +37,7 @@ interface HostConfig {
   CapDrop: string[] | null;
   CapAdd: string[] | null;
   SecurityOpt: string[] | null;
+  LogConfig?: { Type?: string; Config?: Record<string, string> } | null;
   PortBindings: Record<string, { HostIp: string; HostPort: string }[] | null>;
   Privileged: boolean;
   Memory: number;
@@ -89,7 +91,6 @@ const CERT_TARGETS = [
   "/etc/ssl/yggdrasil/canunu.me.key",
   "/etc/ssl/kosmos/kosmos-local-ca.crt"
 ];
-const LOG_TARGET = "/var/log/yggdrasil";
 const STATUS_TARGET = "/var/lib/yggdrasil/status";
 
 /*
@@ -138,7 +139,6 @@ function compose(args: string[]): SpawnSyncReturns<string> {
         // directory this suite owns, because Compose resolves a relative host path
         // against the project directory.
         YGGDRASIL_HOST_CERT_ROOT: join(root, FIXTURE.yggdrasil.hostCertRoot),
-        YGGDRASIL_HOST_LOG_ROOT: join(root, FIXTURE.yggdrasil.hostLogRoot),
         YGGDRASIL_HOST_STATUS_ROOT: join(root, FIXTURE.yggdrasil.hostStatusRoot)
       }
     }
@@ -303,6 +303,15 @@ describe("what the daemon applied", () => {
     ).toBeTruthy();
   });
 
+  it("applied the json-file log cap and container name tag", () => {
+    expect(hostConfig.LogConfig?.Type).toBe("json-file");
+    expect(hostConfig.LogConfig?.Config).toMatchObject({
+      "max-size": "50m",
+      "max-file": "3",
+      tag: "{{.Name}}"
+    });
+  });
+
   it("bound the published port to loopback and nothing else", () => {
     const bindings = hostConfig.PortBindings["8443/tcp"] ?? [];
     expect(bindings.length).toBe(1);
@@ -328,12 +337,6 @@ describe("what the daemon applied", () => {
     }
   });
 
-  it("mounted the log directory writable", () => {
-    const log = mounts.find((mount) => mount.destination === LOG_TARGET);
-    expect(log, `${LOG_TARGET} is not mounted; mounts were ${JSON.stringify(mounts)}`).toBeTruthy();
-    expect(log?.readOnly).toBe(false);
-  });
-
   it("mounted the status directory read only", () => {
     const status = mounts.find((mount) => mount.destination === STATUS_TARGET);
     expect(
@@ -345,7 +348,7 @@ describe("what the daemon applied", () => {
 
   it("mounted nothing unexpected", () => {
     const destinations = mounts.map((mount) => mount.destination).sort();
-    expect(destinations).toStrictEqual([...CERT_TARGETS, LOG_TARGET, STATUS_TARGET, "/tmp"].sort());
+    expect(destinations).toStrictEqual([...CERT_TARGETS, STATUS_TARGET, "/tmp"].sort());
   });
 
   it("is not privileged", () => {

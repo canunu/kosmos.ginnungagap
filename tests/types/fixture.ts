@@ -8,11 +8,9 @@ import { join } from "node:path";
 /** The settings of the edge, as config/deployment.json and the fixture hold them. */
 export interface EdgeSettings {
   image: string;
-  logRetentionDays: number;
   cpuLimit: string;
   memoryLimit: string;
   hostCertRoot: string;
-  hostLogRoot: string;
   hostStatusRoot: string;
 }
 

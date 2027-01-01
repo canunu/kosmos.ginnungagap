@@ -31,13 +31,11 @@ const recordPath = join(repoRoot, "config", "deployment.json");
 
 /*
  * Stand-in values throughout, so the suite tests the project's shape rather than
- * whatever Kosmos is configured with today. The image was already a stand-in for
- * that reason and the host roots now join it, which is what makes the containment
- * assertions below hold for any deployment instead of for one set of paths.
+ * whatever Kosmos is configured with today. The image and host roots are stand-ins
+ * for that reason.
  *
  * What the committed record actually says is asserted separately, at the bottom,
- * because nothing else would: every containment assertion is satisfied trivially by
- * a root of `/`.
+ * because these stand-ins never read it.
  */
 const { deployment: FIXTURE } = readFixture(repoRoot);
 
@@ -47,13 +45,11 @@ const PROBE_IMAGE = "probe.invalid/yggdrasil:0000000";
  * The fixture holds the roots as names; each suite supplies the base. This one is
  * never on the filesystem, so the base is fictional and only has to be absolute:
  * Compose resolves a relative host path against the project directory, which would
- * put every mount inside the checkout and make the containment assertions below
- * compare a relative name against an absolute path. The runtime suite joins the same
- * names onto a directory it creates instead.
+ * put every mount inside the checkout. The runtime suite joins the same names onto
+ * a directory it creates instead.
  */
 const PROBE_BASE = "/probe";
 const CERT_ROOT = join(PROBE_BASE, FIXTURE.yggdrasil.hostCertRoot);
-const LOG_ROOT = join(PROBE_BASE, FIXTURE.yggdrasil.hostLogRoot);
 const STATUS_ROOT = join(PROBE_BASE, FIXTURE.yggdrasil.hostStatusRoot);
 
 const CERT_MOUNTS = [
@@ -61,7 +57,6 @@ const CERT_MOUNTS = [
   "/etc/ssl/yggdrasil/canunu.me.key",
   "/etc/ssl/kosmos/kosmos-local-ca.crt"
 ];
-const LOG_MOUNT = "/var/log/yggdrasil";
 const STATUS_MOUNT = "/var/lib/yggdrasil/status";
 
 /** Resolve the project the way the build does, with an overridable environment. */
@@ -73,7 +68,6 @@ function composeConfig(overrides: Record<string, string> = {}): SpawnSyncReturns
     ...base,
     YGGDRASIL_IMAGE: PROBE_IMAGE,
     YGGDRASIL_HOST_CERT_ROOT: CERT_ROOT,
-    YGGDRASIL_HOST_LOG_ROOT: LOG_ROOT,
     YGGDRASIL_HOST_STATUS_ROOT: STATUS_ROOT,
     ...overrides
   };
@@ -154,6 +148,8 @@ describe("logging", () => {
     // on the line.
     expect(service.logging?.driver).toBe("json-file");
     expect(service.logging?.options?.tag).toBe("{{.Name}}");
+    expect(service.logging?.options?.["max-size"]).toBe("50m");
+    expect(service.logging?.options?.["max-file"]).toBe("3");
   });
 });
 
@@ -240,7 +236,7 @@ describe("mounts", () => {
     const targets = volumes()
       .map((v) => v.target)
       .sort();
-    expect(targets).toStrictEqual([...CERT_MOUNTS, LOG_MOUNT, STATUS_MOUNT, "/tmp"].sort());
+    expect(targets).toStrictEqual([...CERT_MOUNTS, STATUS_MOUNT, "/tmp"].sort());
   });
 
   it("mounts the status directory read only, and refuses to create it", () => {
@@ -273,38 +269,8 @@ describe("mounts", () => {
     }
   });
 
-  it("mounts the log directory writable", () => {
-    const mount = mountOn(LOG_MOUNT);
-    expect(mount?.read_only).not.toBe(true);
-  });
-
-  it("never mounts an ancestor of the log root", () => {
-    // Every component keeps its files under one shared root, including the session
-    // state atlas maintains, and the log root is this component's directory inside
-    // it. Widening the mount to a parent would hand an Internet facing process write
-    // access to all of it.
-    //
-    // Implied by the whitelist below, and kept because it names the hazard: a
-    // failure here says the mount was widened rather than that a prefix did not
-    // match.
-    for (const mount of binds()) {
-      const source = mount.source ?? "";
-      expect(
-        LOG_ROOT.startsWith(`${source}/`),
-        `${source} is an ancestor of the log root ${LOG_ROOT}`
-      ).toBe(false);
-    }
-  });
-
-  it("refuses to create a missing log directory", () => {
-    // atlas creates it at login. A directory Docker invents instead has a mode
-    // nobody chose, and the container starts anyway.
-    const mount = mountOn(LOG_MOUNT);
-    expect(mount?.bind?.create_host_path).toBe(false);
-  });
-
-  it("only mounts from the three configured host roots", () => {
-    const allowed = [`${CERT_ROOT}/`, LOG_ROOT, STATUS_ROOT];
+  it("only mounts from the two configured host roots", () => {
+    const allowed = [`${CERT_ROOT}/`, STATUS_ROOT];
     for (const mount of binds()) {
       const source = mount.source ?? "";
       expect(
@@ -373,27 +339,18 @@ describe("the unset image guard", () => {
     const result = composeConfig({ YGGDRASIL_IMAGE: "" });
     expect(result.stderr).toMatch(/config\/deployment\.json/);
   });
-
-  it("refuses to resolve when the retention setting is missing", () => {
-    const result = composeConfig({ YGGDRASIL_LOG_RETENTION_DAYS: "" });
-    expect(result.status).not.toBe(0);
-  });
 });
 
 describe("the committed deployment record", () => {
   /*
-   * The suite above resolves the template against stand-in values, which is what
-   * makes its assertions hold for any deployment. The consequence is that nothing
-   * there looks at what Kosmos is actually configured with: a host root of `/` would
-   * satisfy every containment assertion trivially, because everything is inside it.
-   *
-   * So the record is checked on its own terms, here, and only for the properties that
-   * are wrong at any value rather than for the values themselves. Re-pathing a
-   * deployment must not fail these.
+   * The suite above resolves the template against stand-in values, so nothing there
+   * looks at what Kosmos is actually configured with. The record is checked on its
+   * own terms here, and only for properties that are wrong at any value rather than
+   * for the values themselves. Re-pathing a deployment must not fail these.
    */
   const record = readRecord(recordPath).yggdrasil;
 
-  for (const key of ["hostCertRoot", "hostLogRoot", "hostStatusRoot"] as const) {
+  for (const key of ["hostCertRoot", "hostStatusRoot"] as const) {
     it(`states ${key} as an absolute path`, () => {
       // The built artifact is read by Docker on Kosmos with no shell and no working
       // directory to be relative to, and the template deliberately does not use
@@ -403,20 +360,4 @@ describe("the committed deployment record", () => {
       expect(record[key], `${key} has a trailing slash: ${record[key]}`).not.toMatch(/\/$/);
     });
   }
-
-  it("gives the log mount a directory of its own, not a shared root", () => {
-    // The mount is writable and reaches an Internet facing process. Its parent holds
-    // every other component's files, including the session state atlas maintains.
-    const parent = record.hostLogRoot.split("/").slice(0, -1).join("/");
-    expect(parent.length, `hostLogRoot has no parent to be inside: ${parent}`).toBeGreaterThan(1);
-    expect(record.hostLogRoot).not.toBe(parent);
-  });
-
-  it("keeps the certificate material outside the writable mount", () => {
-    // Certificates are mounted read only and the log directory is not. Nesting one
-    // inside the other would put material the edge verifies against inside the only
-    // directory it can write to.
-    expect(record.hostCertRoot.startsWith(`${record.hostLogRoot}/`)).toBe(false);
-    expect(record.hostLogRoot.startsWith(`${record.hostCertRoot}/`)).toBe(false);
-  });
 });
