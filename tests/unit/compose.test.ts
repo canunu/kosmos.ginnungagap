@@ -140,6 +140,16 @@ describe("project identity", () => {
   });
 });
 
+describe("logging", () => {
+  it("names every line by the container, so the log reader can name it", () => {
+    // muninn-logs takes service.name from the tag the logging driver writes; a
+    // line without one reaches it with no attrs.tag and its move operator fails
+    // on the line.
+    expect(service.logging?.driver).toBe("json-file");
+    expect(service.logging?.options?.tag).toBe("{{.Name}}");
+  });
+});
+
 describe("exposure", () => {
   it("publishes exactly one port", () => {
     expect(ports().length).toBe(1);

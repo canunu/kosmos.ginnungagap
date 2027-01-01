@@ -208,6 +208,7 @@ services:
       options:
         max-size: 10m
         max-file: "3"
+        tag: "{{.Name}}"
 
     environment:
       # A policy knob, so changing it is a redeploy rather than a rebuild.
