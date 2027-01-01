@@ -1,6 +1,6 @@
 {
   "yggdrasil": {
-    "image": "oci.amalthea.hades.kosmos.internal:5000/yggdrasil:77dbef0f2bc7dff3d2de6447b6e60ba1cbb98717",
+    "image": "oci.amalthea.hades.kosmos.internal:5000/yggdrasil:b65464fcaa6ca017afb68ffc6de8aad8c0ed31c5",
     "cpuLimit": "2",
     "memoryLimit": "1g",
     "hostCertRoot": "/Users/typhon/certs",
