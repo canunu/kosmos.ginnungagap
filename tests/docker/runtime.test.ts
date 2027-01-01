@@ -60,7 +60,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const composePath = join(repoRoot, "compose.template.yaml");
 
 const PROJECT = "ginnungagap-test";
-const CONTAINER = `${PROJECT}-yggdrasil-1`;
+const CONTAINER = "ginnungagap-yggdrasil";
 
 /*
  * The deployment this suite resolves the template against, and the names of what has

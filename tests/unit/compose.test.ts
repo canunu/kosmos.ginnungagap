@@ -119,6 +119,13 @@ describe("project identity", () => {
     expect(project.name).toBe("ginnungagap");
   });
 
+  it("names the container explicitly, project and component both visible", () => {
+    // The generated ordinal named a multiplicity that cannot exist and made
+    // docker commands depend on a generated index; the explicit name keeps the
+    // project prefix and the component visible (see 02_Conventions.md).
+    expect(service.container_name).toBe("ginnungagap-yggdrasil");
+  });
+
   it("holds the edge, and not the registry", () => {
     // The registry has a project of its own, in kosmos.draupnir. It sits below
     // this one rather than beside the edge: the cluster pulls from it too, and it

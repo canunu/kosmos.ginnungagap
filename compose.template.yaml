@@ -62,7 +62,11 @@ services:
     # count leaves the edge down until the next login.
     restart: on-failure
 
-    # No container_name, so the `ginnungagap-` prefix stays visible in `docker ps`.
+    # Explicit name: project prefix and component both stay visible, and the
+    # generated ordinal is dropped — it named a multiplicity that cannot exist
+    # and made docker commands depend on a generated index. Literal, so the
+    # docker suite must never run against the production daemon (see AGENTS.md).
+    container_name: ginnungagap-yggdrasil
 
     ports:
       # Loopback only, and a requirement rather than a preference: the listener

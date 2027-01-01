@@ -18,7 +18,7 @@ graph TD
     NODES["cluster nodes - containerd"]
 
     subgraph GAP["ginnungagap - this repository"]
-        YGG["ginnungagap-yggdrasil-1 - image from kosmos.yggdrasil"]
+        YGG["ginnungagap-yggdrasil - image from kosmos.yggdrasil"]
     end
 
     GATEWAY["the Istio ingress gateway - 192.168.50.100"]
@@ -146,7 +146,7 @@ On Kosmos, from the deployed directory, or with `npm run up` from a development 
 
 Expected result:
 
-- one container, `ginnungagap-yggdrasil-1`, `running` and shortly afterwards `healthy`
+- one container, `ginnungagap-yggdrasil`, `running` and shortly afterwards `healthy`
 - `docker network ls` lists `ginnungagap` and `bifrost`, and `docker network inspect bifrost` shows the container at `10.88.0.2`
 
 The health status comes from the check `compose.template.yaml` defines against the container-local status listener, so `healthy` proves nginx is answering rather than merely that the process started.

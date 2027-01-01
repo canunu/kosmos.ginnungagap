@@ -68,7 +68,7 @@ jobs:
         run: |
           docker compose up -d
           for i in $(seq 1 60); do
-            status=$(docker inspect -f '{{.State.Health.Status}}' ginnungagap-yggdrasil-1)
+            status=$(docker inspect -f '{{.State.Health.Status}}' ginnungagap-yggdrasil)
             [ "$status" = healthy ] && break
             sleep 2
           done

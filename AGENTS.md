@@ -68,8 +68,11 @@ bearing — and what breaks across `kosmos.yggdrasil` if it does — is in
 test pass, and treat any change to the published address as a security change
 across both repositories.
 
-Setting `container_name` would break `tests/docker/runtime.test.ts`, which
-hard-codes the generated `ginnungagap-yggdrasil-1`.
+The container name is explicit (`ginnungagap-yggdrasil`, set in
+`compose.template.yaml`) and `tests/docker/runtime.test.ts` asserts it. Because
+the suite renders the same template, its container takes that production name:
+never run `test:docker` against the production daemon — `-p` still isolates its
+networks and volumes, but not the container name.
 
 ## Claims about validation
 
